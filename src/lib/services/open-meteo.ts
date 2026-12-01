@@ -1,0 +1,374 @@
+/**
+ * Open-Meteo integration service.
+ *
+ * - Fetches current weather, hourly and daily forecasts.
+ * - Caches responses in the database (CacheEntry) with a configurable
+ *   TTL (default 45 minutes, admin-adjustable) plus an in-process
+ *   micro-cache, so the public pages never hammer the upstream API.
+ * - On upstream failure, serves the last valid cached response and
+ *   marks it as `stale` with its original fetch time.
+ * - Never mixes model forecast data with local sensor measurements.
+ *
+ * API docs: https://open-meteo.com/en/docs
+ * Terms: fair use, attribution required (CC BY 4.0).
+ */
+
+import { db } from "@/lib/db";
+import { getSettings } from "@/lib/services/settings";
+import { logEvent } from "@/lib/services/logs";
+
+const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
+const FETCH_TIMEOUT_MS = 12_000;
+const IN_MEMORY_TTL_MS = 60_000;
+
+export interface OpenMeteoCurrent {
+  time: string;
+  temperature: number | null;
+  apparentTemperature: number | null;
+  humidity: number | null;
+  pressure: number | null; // surface pressure, hPa
+  weatherCode: number | null;
+  isDay: boolean;
+  windSpeed: number | null; // km/h
+  windDirection: number | null; // degrees
+  precipitation: number | null; // mm
+}
+
+export interface OpenMeteoHourlyPoint {
+  time: string; // ISO local time
+  temperature: number | null;
+  humidity: number | null;
+  precipitationProb: number | null;
+  weatherCode: number | null;
+  windSpeed: number | null;
+}
+
+export interface OpenMeteoDailyPoint {
+  date: string; // YYYY-MM-DD
+  weatherCode: number | null;
+  tempMin: number | null;
+  tempMax: number | null;
+  precipitationProb: number | null;
+  precipitationSum: number | null;
+  windSpeedMax: number | null;
+  sunrise: string | null;
+  sunset: string | null;
+}
+
+export interface OpenMeteoPayload {
+  current: OpenMeteoCurrent | null;
+  hourly: OpenMeteoHourlyPoint[];
+  daily: OpenMeteoDailyPoint[];
+  timezone: string;
+  fetchedAt: string; // ISO
+}
+
+export interface ForecastResult {
+  available: boolean;
+  stale: boolean; // served from cache after an upstream failure
+  fetchedAt: string | null;
+  error?: string;
+  payload: OpenMeteoPayload | null;
+}
+
+// ---------------------------------------------------------------------------
+// Upstream fetch + mapping
+// ---------------------------------------------------------------------------
+
+function num(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+interface RawForecast {
+  current?: Record<string, unknown>;
+  hourly?: Record<string, unknown>;
+  daily?: Record<string, unknown>;
+  timezone?: string;
+}
+
+async function fetchFromUpstream(
+  latitude: number,
+  longitude: number,
+  forecastDays: number
+): Promise<OpenMeteoPayload> {
+  const params = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    current: [
+      "temperature_2m",
+      "relative_humidity_2m",
+      "apparent_temperature",
+      "is_day",
+      "precipitation",
+      "weather_code",
+      "surface_pressure",
+      "wind_speed_10m",
+      "wind_direction_10m",
+    ].join(","),
+    hourly: [
+      "temperature_2m",
+      "relative_humidity_2m",
+      "precipitation_probability",
+      "weather_code",
+      "wind_speed_10m",
+    ].join(","),
+    daily: [
+      "weather_code",
+      "temperature_2m_max",
+      "temperature_2m_min",
+      "precipitation_probability_max",
+      "precipitation_sum",
+      "wind_speed_10m_max",
+      "sunrise",
+      "sunset",
+    ].join(","),
+    timezone: "auto",
+    forecast_days: String(Math.min(Math.max(forecastDays, 1), 16)),
+  });
+
+  const res = await fetch(`${OPEN_METEO_URL}?${params.toString()}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: { accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Open-Meteo responded with HTTP ${res.status}`);
+  }
+  const raw = (await res.json()) as RawForecast;
+  return mapPayload(raw);
+}
+
+function mapPayload(raw: RawForecast): OpenMeteoPayload {
+  const cur = raw.current ?? {};
+  const current: OpenMeteoCurrent | null = raw.current
+    ? {
+        time: String(cur.time ?? ""),
+        temperature: num(cur.temperature_2m),
+        apparentTemperature: num(cur.apparent_temperature),
+        humidity: num(cur.relative_humidity_2m),
+        pressure: num(cur.surface_pressure),
+        weatherCode: num(cur.weather_code),
+        isDay: num(cur.is_day) === 1,
+        windSpeed: num(cur.wind_speed_10m),
+        windDirection: num(cur.wind_direction_10m),
+        precipitation: num(cur.precipitation),
+      }
+    : null;
+
+  const hourly: OpenMeteoHourlyPoint[] = [];
+  const h = raw.hourly ?? {};
+  const hTimes = Array.isArray(h.time) ? (h.time as string[]) : [];
+  for (let i = 0; i < hTimes.length; i += 1) {
+    hourly.push({
+      time: hTimes[i],
+      temperature: num((h.temperature_2m as number[] | undefined)?.[i]),
+      humidity: num((h.relative_humidity_2m as number[] | undefined)?.[i]),
+      precipitationProb: num(
+        (h.precipitation_probability as number[] | undefined)?.[i]
+      ),
+      weatherCode: num((h.weather_code as number[] | undefined)?.[i]),
+      windSpeed: num((h.wind_speed_10m as number[] | undefined)?.[i]),
+    });
+  }
+
+  const daily: OpenMeteoDailyPoint[] = [];
+  const d = raw.daily ?? {};
+  const dTimes = Array.isArray(d.time) ? (d.time as string[]) : [];
+  for (let i = 0; i < dTimes.length; i += 1) {
+    daily.push({
+      date: dTimes[i],
+      weatherCode: num((d.weather_code as number[] | undefined)?.[i]),
+      tempMin: num((d.temperature_2m_min as number[] | undefined)?.[i]),
+      tempMax: num((d.temperature_2m_max as number[] | undefined)?.[i]),
+      precipitationProb: num(
+        (d.precipitation_probability_max as number[] | undefined)?.[i]
+      ),
+      precipitationSum: num((d.precipitation_sum as number[] | undefined)?.[i]),
+      windSpeedMax: num((d.wind_speed_10m_max as number[] | undefined)?.[i]),
+      sunrise: (d.sunrise as string[] | undefined)?.[i] ?? null,
+      sunset: (d.sunset as string[] | undefined)?.[i] ?? null,
+    });
+  }
+
+  return {
+    current,
+    hourly,
+    daily,
+    timezone: String(raw.timezone ?? "UTC"),
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Cache layer
+// ---------------------------------------------------------------------------
+
+interface MemEntry {
+  value: ForecastResult;
+  expiresAt: number;
+}
+const memCache = new Map<string, MemEntry>();
+
+function cacheKey(locationKey: string): string {
+  return `open-meteo:${locationKey}`;
+}
+
+async function readDbCache(key: string): Promise<OpenMeteoPayload | null> {
+  const row = await db.cacheEntry.findUnique({ where: { key } });
+  if (!row) return null;
+  try {
+    return JSON.parse(row.value) as OpenMeteoPayload;
+  } catch {
+    return null;
+  }
+}
+
+async function writeDbCache(key: string, payload: OpenMeteoPayload): Promise<void> {
+  const value = JSON.stringify(payload);
+  await db.cacheEntry.upsert({
+    where: { key },
+    create: { key, value, expiresAt: new Date(Date.now() + 24 * 3600_000) },
+    update: { key, value, expiresAt: new Date(Date.now() + 24 * 3600_000) },
+  });
+}
+
+/**
+ * Get forecast data for a location with caching.
+ * `locationKey` is "station" for the village itself or the slug of a
+ * nearby location.
+ */
+export async function getForecast(
+  locationKey: string,
+  latitude: number,
+  longitude: number
+): Promise<ForecastResult> {
+  const settings = await getSettings();
+  const ttlMs = settings.forecastCacheTtlMinutes * 60_000;
+  const key = cacheKey(locationKey);
+
+  // 1. micro-cache
+  const mem = memCache.get(key);
+  if (mem && mem.expiresAt > Date.now()) return mem.value;
+
+  let result: ForecastResult;
+
+  // 2. DB cache freshness check
+  const cached = await readDbCache(key);
+  const cacheFresh =
+    cached !== null &&
+    Date.now() - new Date(cached.fetchedAt).getTime() < ttlMs;
+
+  if (cacheFresh && cached) {
+    result = {
+      available: true,
+      stale: false,
+      fetchedAt: cached.fetchedAt,
+      payload: cached,
+    };
+  } else {
+    // 3. upstream fetch with stale fallback
+    try {
+      const fresh = await fetchFromUpstream(
+        latitude,
+        longitude,
+        settings.forecastDays
+      );
+      await writeDbCache(key, fresh);
+      await persistDailyRows(locationKey, fresh);
+      result = {
+        available: true,
+        stale: false,
+        fetchedAt: fresh.fetchedAt,
+        payload: fresh,
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "unknown error";
+      await logEvent("warn", "open-meteo", "upstream fetch failed", {
+        locationKey,
+        error: message,
+      });
+      if (cached) {
+        result = {
+          available: true,
+          stale: true,
+          fetchedAt: cached.fetchedAt,
+          error: message,
+          payload: cached,
+        };
+      } else {
+        result = {
+          available: false,
+          stale: false,
+          fetchedAt: null,
+          error: message,
+          payload: null,
+        };
+      }
+    }
+  }
+
+  memCache.set(key, { value: result, expiresAt: Date.now() + IN_MEMORY_TTL_MS });
+  return result;
+}
+
+/**
+ * Persist a normalized snapshot of the daily forecast (latest forecast
+ * per day) — enables future features such as climate records and a
+ * rain calendar without additional upstream calls.
+ */
+async function persistDailyRows(
+  locationKey: string,
+  payload: OpenMeteoPayload
+): Promise<void> {
+  try {
+    for (const day of payload.daily) {
+      const date = new Date(`${day.date}T00:00:00Z`);
+      if (Number.isNaN(date.getTime())) continue;
+      await db.forecastData.upsert({
+        where: {
+          provider_locationKey_forecastDate: {
+            provider: "open-meteo",
+            locationKey,
+            forecastDate: date,
+          },
+        },
+        create: {
+          provider: "open-meteo",
+          locationKey,
+          forecastDate: date,
+          weatherCode: day.weatherCode,
+          tempMin: day.tempMin,
+          tempMax: day.tempMax,
+          precipitationProb: day.precipitationProb,
+          precipitationSum: day.precipitationSum,
+          windSpeedMax: day.windSpeedMax,
+          sunrise: day.sunrise ? new Date(day.sunrise) : null,
+          sunset: day.sunset ? new Date(day.sunset) : null,
+          fetchedAt: new Date(payload.fetchedAt),
+        },
+        update: {
+          weatherCode: day.weatherCode,
+          tempMin: day.tempMin,
+          tempMax: day.tempMax,
+          precipitationProb: day.precipitationProb,
+          precipitationSum: day.precipitationSum,
+          windSpeedMax: day.windSpeedMax,
+          sunrise: day.sunrise ? new Date(day.sunrise) : null,
+          sunset: day.sunset ? new Date(day.sunset) : null,
+          fetchedAt: new Date(payload.fetchedAt),
+        },
+      });
+    }
+  } catch (err) {
+    console.error("[open-meteo] failed to persist daily rows:", err);
+  }
+}
+
+/** Clear cached forecast for a location (after settings change). */
+export function invalidateForecastCache(locationKey?: string): void {
+  if (locationKey) {
+    memCache.delete(cacheKey(locationKey));
+  } else {
+    memCache.clear();
+  }
+}
