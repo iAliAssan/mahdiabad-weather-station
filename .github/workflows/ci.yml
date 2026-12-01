@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: bunx prisma generate
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Type check
+        run: bunx tsc --noEmit
+
+      - name: Unit tests
+        run: bun test
+
+      - name: Production build
+        env:
+          DATABASE_URL: "file:./db/ci.db"
+          ENCRYPTION_KEY: "ci-dummy-encryption-key-0123456789abcdef"
+          IP_HASH_SALT: "ci-dummy-salt"
+          SETUP_SECRET_KEY: "ci-dummy-setup-key"
+        run: |
+          mkdir -p db
+          bunx prisma db push --skip-generate
+          bun run build
