@@ -1,0 +1,329 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-dastkhat), "Dastkhat", "Tahoma", sans-serif;
+  --font-mono: ui-monospace, "Courier New", monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-sun: var(--sun);
+  --color-temp: var(--temp);
+  --color-hum: var(--hum);
+  --color-press: var(--press);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+}
+
+:root {
+  --radius: 0.75rem;
+  /* Warm off-white base — evokes the Hormozgan landscape */
+  --background: oklch(0.977 0.004 85);
+  --foreground: oklch(0.245 0.012 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.245 0.012 60);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.245 0.012 60);
+  /* Primary: deep teal (configurable accent via html[data-accent]) */
+  --primary: oklch(0.51 0.075 185);
+  --primary-foreground: oklch(0.985 0.005 85);
+  --secondary: oklch(0.955 0.008 85);
+  --secondary-foreground: oklch(0.32 0.02 60);
+  --muted: oklch(0.955 0.008 85);
+  --muted-foreground: oklch(0.52 0.015 65);
+  --accent: oklch(0.94 0.025 185);
+  --accent-foreground: oklch(0.33 0.05 185);
+  --destructive: oklch(0.577 0.215 25);
+  --border: oklch(0.912 0.008 80);
+  --input: oklch(0.912 0.008 80);
+  --ring: oklch(0.51 0.075 185);
+  /* Chart palette: temperature=amber, humidity=teal, pressure=slate */
+  --chart-1: oklch(0.74 0.15 70);
+  --chart-2: oklch(0.62 0.1 185);
+  --chart-3: oklch(0.55 0.03 250);
+  --chart-4: oklch(0.8 0.12 85);
+  --chart-5: oklch(0.65 0.18 30);
+  --sun: oklch(0.8 0.15 80);
+  --temp: oklch(0.72 0.15 55);
+  --hum: oklch(0.62 0.1 200);
+  --press: oklch(0.52 0.03 260);
+  --sidebar: oklch(0.985 0.004 85);
+  --sidebar-foreground: oklch(0.245 0.012 60);
+  --sidebar-primary: oklch(0.51 0.075 185);
+  --sidebar-primary-foreground: oklch(0.985 0.005 85);
+  --sidebar-accent: oklch(0.94 0.025 185);
+  --sidebar-accent-foreground: oklch(0.33 0.05 185);
+  --sidebar-border: oklch(0.912 0.008 80);
+  --sidebar-ring: oklch(0.51 0.075 185);
+}
+
+.dark {
+  --background: oklch(0.185 0.01 70);
+  --foreground: oklch(0.93 0.008 85);
+  --card: oklch(0.225 0.012 70);
+  --card-foreground: oklch(0.93 0.008 85);
+  --popover: oklch(0.225 0.012 70);
+  --popover-foreground: oklch(0.93 0.008 85);
+  --primary: oklch(0.72 0.1 185);
+  --primary-foreground: oklch(0.18 0.02 70);
+  --secondary: oklch(0.27 0.012 70);
+  --secondary-foreground: oklch(0.88 0.008 85);
+  --muted: oklch(0.27 0.012 70);
+  --muted-foreground: oklch(0.68 0.012 80);
+  --accent: oklch(0.3 0.035 185);
+  --accent-foreground: oklch(0.85 0.05 185);
+  --destructive: oklch(0.65 0.19 25);
+  --border: oklch(0.3 0.012 70);
+  --input: oklch(0.3 0.012 70);
+  --ring: oklch(0.72 0.1 185);
+  --chart-1: oklch(0.78 0.14 70);
+  --chart-2: oklch(0.68 0.1 190);
+  --chart-3: oklch(0.65 0.03 250);
+  --chart-4: oklch(0.82 0.12 85);
+  --chart-5: oklch(0.7 0.17 30);
+  --sun: oklch(0.82 0.14 80);
+  --temp: oklch(0.76 0.14 55);
+  --hum: oklch(0.66 0.1 200);
+  --press: oklch(0.64 0.03 260);
+  --sidebar: oklch(0.21 0.012 70);
+  --sidebar-foreground: oklch(0.93 0.008 85);
+  --sidebar-primary: oklch(0.72 0.1 185);
+  --sidebar-primary-foreground: oklch(0.18 0.02 70);
+  --sidebar-accent: oklch(0.3 0.035 185);
+  --sidebar-accent-foreground: oklch(0.85 0.05 185);
+  --sidebar-border: oklch(0.3 0.012 70);
+  --sidebar-ring: oklch(0.72 0.1 185);
+}
+
+/* Accent theme variants (admin appearance settings) */
+html[data-accent="cyan"] {
+  --primary: oklch(0.55 0.09 210);
+  --ring: oklch(0.55 0.09 210);
+}
+html[data-accent="amber"] {
+  --primary: oklch(0.62 0.13 65);
+  --ring: oklch(0.62 0.13 65);
+}
+html[data-accent="green"] {
+  --primary: oklch(0.52 0.11 150);
+  --ring: oklch(0.52 0.11 150);
+}
+html.dark[data-accent="cyan"] {
+  --primary: oklch(0.75 0.1 210);
+}
+html.dark[data-accent="amber"] {
+  --primary: oklch(0.78 0.12 65);
+}
+html.dark[data-accent="green"] {
+  --primary: oklch(0.72 0.12 150);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-dastkhat), "Dastkhat", "Tahoma", sans-serif;
+    letter-spacing: 0;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 25%, transparent);
+  }
+}
+
+/* ---------- Weather icon animations (lightweight, CSS-only) ---------- */
+@keyframes sun-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sun-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(8%);
+  }
+}
+@keyframes drop-fall {
+  0% {
+    transform: translateY(-15%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(60%);
+    opacity: 0;
+  }
+}
+@keyframes flash {
+  0%,
+  92%,
+  100% {
+    opacity: 1;
+  }
+  94%,
+  98% {
+    opacity: 0.25;
+  }
+}
+@keyframes fog-move {
+  0%,
+  100% {
+    transform: translateX(-6%);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateX(6%);
+    opacity: 1;
+  }
+}
+
+.wi-sun-core {
+  animation: sun-pulse 4s ease-in-out infinite;
+  transform-origin: center;
+}
+.wi-sun-rays {
+  animation: sun-spin 28s linear infinite;
+  transform-origin: center;
+}
+.wi-cloud {
+  animation: drift 7s ease-in-out infinite;
+}
+.wi-cloud-2 {
+  animation: drift 9s ease-in-out infinite reverse;
+}
+.wi-drop {
+  animation: drop-fall 1.6s ease-in infinite;
+}
+.wi-drop:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.wi-drop:nth-child(3) {
+  animation-delay: 1s;
+}
+.wi-bolt {
+  animation: flash 5s linear infinite;
+}
+.wi-fog-line {
+  animation: fog-move 5s ease-in-out infinite;
+}
+.wi-snow {
+  animation: drop-fall 2.6s ease-in infinite;
+}
+.wi-snow:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.wi-snow:nth-child(3) {
+  animation-delay: 1.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wi-sun-core,
+  .wi-sun-rays,
+  .wi-cloud,
+  .wi-cloud-2,
+  .wi-drop,
+  .wi-bolt,
+  .wi-fog-line,
+  .wi-snow {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- Custom scrollbars ---------- */
+.scroll-thin::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
+  border-radius: 9999px;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle entrance for cards (respects reduced motion) */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: rise-in 0.4s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise-in {
+    animation: none;
+  }
+}
+
+/* Recharts RTL + typography fixes */
+.recharts-wrapper text {
+  font-family: var(--font-dastkhat), "Tahoma", sans-serif;
+}
