@@ -1,6 +1,5 @@
 import { faNumber } from "@/lib/i18n/format";
 import type { CurrentReading } from "@/lib/services/weather";
-import { SENSOR_SOURCES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 interface MetricProps {
@@ -15,19 +14,16 @@ interface MetricProps {
  * Reference metrics card: ONE opaque white card divided into four
  * equal cells by hairline dividers — small line icon, bold value,
  * gray label (Wind / Humidity / UV / Visibility in the reference).
- *
- * Adapted to this station: humidity + pressure are MEASURED locally
- * (AHT20 / BMP280), wind + UV index are MODEL data (Open-Meteo) —
- * each cell states its source. Temperature lives in the hero.
+ * The label alone tells visitors what each value is — no source
+ * subtitles, no clutter. Temperature lives in the hero.
  */
 export function MetricCards({ reading, windSpeed, uvIndex }: MetricProps) {
   const tiles = [
     {
       key: "humidity",
-      label: "رطوبت",
+      label: "رطوبت هوا",
       unit: "٪",
       value: reading?.humidity ?? null,
-      source: `سنسور ${SENSOR_SOURCES.HUMIDITY}`,
       icon: (
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={3} className="h-[1.15rem] w-[1.15rem]" aria-hidden>
           <path d="M24 6s12 13.5 12 22a12 12 0 0 1-24 0c0-8.5 12-22 12-22z" strokeLinecap="round" strokeLinejoin="round" />
@@ -41,7 +37,6 @@ export function MetricCards({ reading, windSpeed, uvIndex }: MetricProps) {
       label: "فشار هوا",
       unit: "hPa",
       value: reading?.pressure ?? null,
-      source: `سنسور ${SENSOR_SOURCES.PRESSURE}`,
       icon: (
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={3} className="h-[1.15rem] w-[1.15rem]" aria-hidden>
           <path d="M8 34a16 16 0 1 1 32 0" strokeLinecap="round" />
@@ -57,7 +52,6 @@ export function MetricCards({ reading, windSpeed, uvIndex }: MetricProps) {
       label: "سرعت باد",
       unit: "km/h",
       value: windSpeed ?? null,
-      source: "مدل Open-Meteo",
       icon: (
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={3} className="h-[1.15rem] w-[1.15rem]" aria-hidden>
           <path d="M6 18h22a5 5 0 1 0-5-5" strokeLinecap="round" strokeLinejoin="round" />
@@ -73,7 +67,6 @@ export function MetricCards({ reading, windSpeed, uvIndex }: MetricProps) {
       label: "شاخص UV",
       unit: "",
       value: uvIndex ?? null,
-      source: "مدل Open-Meteo",
       icon: (
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={3} className="h-[1.15rem] w-[1.15rem]" aria-hidden>
           <circle cx="24" cy="24" r="7" />
@@ -119,9 +112,6 @@ export function MetricCards({ reading, windSpeed, uvIndex }: MetricProps) {
           )}
           <div className="min-w-0 text-[10px] font-medium leading-4 text-muted-foreground sm:text-[11px]">
             <span className="block truncate">{t.label}</span>
-            <span className="block truncate text-[9px] leading-3.5 text-muted-foreground/70">
-              {t.source}
-            </span>
           </div>
         </div>
       ))}

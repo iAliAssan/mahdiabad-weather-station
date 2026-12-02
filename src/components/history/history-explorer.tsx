@@ -205,9 +205,9 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
 
       {/* Summary */}
       <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="تعداد خوانش" value={summary ? faNumber(summary.count, 0) : "…"} />
+        <Stat label="تعداد ثبت‌ها" value={summary ? faNumber(summary.count, 0) : "…"} />
         <Stat
-          label="دمای کمینه / بیشینه"
+          label="دما (کمینه / بیشینه)"
           value={
             summary
               ? summary.tempMin === null
@@ -217,7 +217,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
           }
         />
         <Stat
-          label="رطوبت کمینه / بیشینه"
+          label="رطوبت (کمینه / بیشینه)"
           value={
             summary
               ? summary.humidityMin === null
@@ -227,7 +227,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
           }
         />
         <Stat
-          label="فشار کمینه / بیشینه"
+          label="فشار (کمینه / بیشینه)"
           value={
             summary
               ? summary.pressureMin === null
@@ -241,7 +241,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
       {/* Chart */}
       <div className={`${CARD} p-4 sm:p-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-bold">نمودار بازه انتخابی</h3>
+          <h3 className="text-sm font-bold">نمودار این بازه</h3>
           <Segmented
             ariaLabel="انتخاب سنجه"
             value={metric}
@@ -264,10 +264,10 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
               <Inbox className="h-8 w-8 text-muted-foreground/50" aria-hidden />
               <p className="text-sm font-bold text-muted-foreground">
-                داده‌ای برای این بازه ثبت نشده است
+                برای این بازه هنوز اطلاعاتی ثبت نشده است.
               </p>
               <p className="text-xs text-muted-foreground">
-                بازه دیگری را انتخاب کنید یا منتظر دریافت داده از ایستگاه بمانید.
+                بازه دیگری را انتخاب کنید.
               </p>
             </div>
           ) : (
@@ -330,7 +330,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
       {/* Table */}
       <div className={`${CARD} overflow-hidden`}>
         <div className="flex items-center justify-between border-b hairline px-4 py-3">
-          <h3 className="text-sm font-bold">جدول خوانش‌ها</h3>
+          <h3 className="text-sm font-bold">داده‌های ثبت‌شده</h3>
           <Button
             variant="ghost"
             size="sm"
@@ -352,7 +352,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
           </div>
         ) : !data || data.data.items.length === 0 ? (
           <p className="px-4 py-8 text-center text-xs leading-6 text-muted-foreground">
-            داده‌ای برای بازه انتخابی وجود ندارد.
+            برای این بازه هنوز اطلاعاتی ثبت نشده است.
           </p>
         ) : (
           <>
@@ -392,8 +392,8 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             </div>
             <div className="flex items-center justify-between border-t hairline px-4 py-3 text-[11px] text-muted-foreground">
               <span>
-                صفحه {faNumber(data.meta.page)} از {faNumber(totalPages)} — مجموع{" "}
-                {faNumber(data.meta.total)} خوانش
+                صفحه {faNumber(data.meta.page)} از {faNumber(totalPages)} · {" "}
+                {faNumber(data.meta.total)} ثبت
               </span>
               <div className="flex gap-1.5">
                 <Button

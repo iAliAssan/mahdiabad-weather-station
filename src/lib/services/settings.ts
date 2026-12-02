@@ -37,11 +37,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   siteName: "ایستگاه هواشناسی مهدی‌آباد",
   siteTitle: "هواشناسی مهدی‌آباد",
   siteDescription:
-    "مرجع اختصاصی آب‌وهوای روستای مهدی‌آباد — داده‌های اندازه‌گیری‌شده ایستگاه محلی و پیش‌بینی هوای Open-Meteo",
+    "یک مرجع محلی برای دنبال‌کردن وضعیت هوا و پیش‌بینی روزهای پیش‌رو.",
   siteAbout:
-    "ایستگاه هواشناسی مهدی‌آباد با هدف ثبت و نمایش دقیق وضعیت آب‌وهوای روستای مهدی‌آباد راه‌اندازی شده است. داده‌های دما و رطوبت با سنسور AHT20 و فشار هوا با سنسور BMP280 اندازه‌گیری و از طریق ایستگاه محلی به سرور ارسال می‌شود.",
+    "ایستگاه هواشناسی مهدی‌آباد برای دنبال‌کردن هوای روستا راه‌اندازی شده است. دما، رطوبت و فشار هوا هر لحظه در خود مهدی‌آباد اندازه‌گیری و همین‌جا نمایش داده می‌شود تا اهالی روستا همیشه هوای محل خودشان را بدانند. پیش‌بینی روزهای آینده نیز هر چند وقت یک‌بار به‌روز می‌شود.",
   siteContact: "",
-  footerText: "ساخته‌شده برای اهالی مهدی‌آباد",
+  footerText: "هوای مهدی‌آباد، همیشه در دسترس شما.",
   stationDeviceId: "mahdiabad-station-01",
   // NOTE: approximate default near Bandar Abbas — MUST be confirmed
   // with the exact village coordinates via the admin panel.
@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   showCharts: true,
   showAbout: true,
   accent: "coral",
-  homeHeroText: "وضعیت لحظه‌ای آب‌وهوای مهدی‌آباد",
+  homeHeroText: "هوای الان مهدی‌آباد",
 };
 
 const SETTING_TYPES: Record<

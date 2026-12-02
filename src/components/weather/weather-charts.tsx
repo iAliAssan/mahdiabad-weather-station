@@ -45,7 +45,7 @@ const METRICS: {
  * Measurement charts — reference chart style: smooth accent-red curve
  * with a soft gradient fill fading downward, red dot on the active
  * point and a red tooltip bubble. No gridlines, minimal axes.
- * Data comes exclusively from the local station (AHT20 / BMP280).
+ * Data comes exclusively from the local station's own measurements.
  */
 export function WeatherCharts({ initial }: { initial: { range: Range; series: Point[] } }) {
   const [range, setRange] = useState<Range>(initial.range);
@@ -70,7 +70,7 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
         }
         setSeries(json.data.series as Point[]);
       } catch {
-        setError("دریافت داده نمودار ناموفق بود. لطفاً دوباره تلاش کنید.");
+        setError("دریافت داده ناموفق بود؛ لطفاً دوباره تلاش کنید.");
       } finally {
         setLoading(false);
       }
@@ -112,11 +112,8 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
     <section aria-labelledby="charts-title" className="rise-in">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="charts-title" className="text-base font-bold text-ink">
-          نمودارهای اندازه‌گیری
+          تغییرات هوا
         </h2>
-        <span className="text-[11px] text-muted-foreground">
-          منبع: ایستگاه محلی (AHT20 / BMP280)
-        </span>
       </div>
 
       <div className="card-flat min-w-0 rounded-[1.25rem] p-3 shadow-soft sm:rounded-[1.4rem] sm:p-5">
@@ -149,10 +146,10 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
           ) : !hasData ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
               <p className="text-sm font-bold text-muted-foreground">
-                داده کافی برای نمایش نمودار وجود ندارد
+                هنوز داده کافی برای نمودار نداریم
               </p>
               <p className="max-w-xs text-xs leading-6 text-muted-foreground">
-                به‌محض دریافت داده از ایستگاه، نمودار به‌صورت خودکار نمایش داده می‌شود.
+                به‌محض رسیدن داده‌های جدید، نمودار همین‌جا نمایش داده می‌شود.
               </p>
             </div>
           ) : (

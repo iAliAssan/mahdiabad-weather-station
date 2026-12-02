@@ -107,7 +107,7 @@ export async function getComparison(): Promise<ComparisonResult> {
       key: loc.slug,
       name: loc.name,
       isStation: false,
-      sourceLabel: "پیش‌بینی مدل هواشناسی (Open-Meteo)",
+      sourceLabel: "پیش‌بینی هوا",
       temperature: loc.showTemperature ? cur.temperature : null,
       humidity: loc.showHumidity ? cur.humidity : null,
       pressure: loc.showPressure ? cur.pressure : null,

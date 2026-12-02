@@ -6,14 +6,14 @@ import { getWeatherCondition, resolveIconKey } from "@/lib/weather-codes";
 import type { ComparisonResult } from "@/lib/services/comparison";
 import { cn } from "@/lib/utils";
 
-/** Nearby-locations strip on the home page (model data, labelled). */
+/** Nearby-locations strip on the home page — warm and minimal. */
 export function ComparisonTeaser({ result }: { result: ComparisonResult }) {
   return (
     <section aria-labelledby="compare-teaser-title" className="rise-in">
       <div className="card-flat min-w-0 overflow-hidden rounded-[1.25rem] shadow-soft sm:rounded-[1.4rem]">
         <div className="flex items-center justify-between gap-2 border-b hairline px-4 py-3 sm:px-5">
           <h2 id="compare-teaser-title" className="text-[13px] font-bold text-ink">
-            آب‌وهوای مناطق اطراف
+            هوای مناطق اطراف
           </h2>
           <Link
             href="/compare"
@@ -34,7 +34,7 @@ export function ComparisonTeaser({ result }: { result: ComparisonResult }) {
               <Link
                 key={row.key}
                 href="/compare"
-                aria-label={`وضعیت ${row.name}`}
+                aria-label={`هوای ${row.name}`}
                 className={cn(
                   "flex w-[128px] shrink-0 flex-col items-center gap-1 rounded-2xl bg-[#F3F7FC] px-3 py-3.5 text-center transition-colors hover:bg-[#E9F1F9] dark:bg-white/[0.05] dark:hover:bg-white/10",
                   "sm:w-auto"
@@ -65,8 +65,8 @@ export function ComparisonTeaser({ result }: { result: ComparisonResult }) {
                 )}
                 <span className="text-[9px] leading-4 text-muted-foreground">
                   {row.isStation
-                    ? "اندازه‌گیری AHT20"
-                    : row.skyCondition ?? "مدل Open-Meteo"}
+                    ? "اندازه‌گیری محلی"
+                    : row.skyCondition ?? "پیش‌بینی"}
                 </span>
               </Link>
             );

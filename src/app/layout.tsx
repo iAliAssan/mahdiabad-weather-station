@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
   } catch {
     return {
       title: "ایستگاه هواشناسی مهدی‌آباد",
-      description: "مرجع اختصاصی آب‌وهوای روستای مهدی‌آباد",
+      description: "هوای مهدی‌آباد، همیشه در دسترس شما.",
       icons: { icon: "/favicon.svg" },
     };
   }

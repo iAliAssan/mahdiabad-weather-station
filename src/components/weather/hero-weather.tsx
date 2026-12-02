@@ -6,7 +6,6 @@ import { formatTimeOnly } from "@/lib/i18n/jalali";
 import { getWeatherCondition, resolveIconKey } from "@/lib/weather-codes";
 import type { ForecastResult } from "@/lib/services/open-meteo";
 import type { CurrentReading, StationStatus } from "@/lib/services/weather";
-import { SENSOR_SOURCES } from "@/lib/constants";
 
 interface Props {
   reading: CurrentReading | null;
@@ -25,8 +24,8 @@ interface Props {
  *   • condition line + gray H:/L: row,
  *   • the animated coral-sun weather illustration on the opposite side,
  *   • a slim sun/moon fact strip (sunrise / sunset / change).
- * Measured (AHT20/BMP280) vs model (Open-Meteo) data stays clearly
- * labelled — no value is ever faked.
+ * Measured vs forecast data stays clearly separated — no value is
+ * ever faked — but without technical clutter.
  */
 export function HeroWeather({
   reading,
@@ -101,7 +100,7 @@ export function HeroWeather({
             </div>
           )}
           <div className="mt-2 text-base font-bold text-ink sm:text-lg">
-            {omCurrent ? condition.label : "وضعیت آسمان نامشخص"}
+            {omCurrent ? condition.label : "وضعیت هوا نامشخص"}
           </div>
           {today ? (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-medium text-muted-foreground">
@@ -112,25 +111,20 @@ export function HeroWeather({
               <span className="tabular-nums">
                 کمینه {faNumber(today.tempMin, 0)}°
               </span>
-              <span className="text-[10px] text-muted-foreground/80">
-                پیش‌بینی Open-Meteo
-              </span>
             </div>
           ) : null}
           {tempFromModel ? (
             <p className="mt-2 max-w-sm rounded-xl bg-white/70 px-3 py-1.5 text-[11px] font-medium leading-5 text-amber-700 shadow-soft dark:bg-white/10 dark:text-amber-400">
-              داده ایستگاه محلی در دسترس نیست — دمای نمایش‌داده‌شده پیش‌بینی مدل
-              Open-Meteo است.
+              ایستگاه فعلاً داده نمی‌فرستد؛ این عدد بر اساس پیش‌بینی هوا است.
             </p>
           ) : displayTemp !== null ? (
             <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-              دمای محیط از سنسور {SENSOR_SOURCES.TEMPERATURE} · آخرین به‌روزرسانی{" "}
-              {faRelativeTime(reading!.measuredAt)} ·{" "}
+              آخرین به‌روزرسانی {faRelativeTime(reading!.measuredAt)} · ساعت{" "}
               {formatTimeOnly(reading!.measuredAt, timeZone)}
             </p>
           ) : status.lastReadingAt ? (
             <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-              آخرین داده ایستگاه مربوط به {faRelativeTime(status.lastReadingAt)} است.
+              آخرین داده ایستگاه {faRelativeTime(status.lastReadingAt)} است.
             </p>
           ) : (
             <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
@@ -169,7 +163,7 @@ export function HeroWeather({
               <TrendingDown className="h-4 w-4 text-muted-foreground/70" aria-hidden />
             )}
             {delta > 0 ? "+" : delta < 0 ? "−" : ""}
-            {faNumber(Math.abs(delta), 1)}° نسبت به خوانش قبلی
+            {faNumber(Math.abs(delta), 1)}° نسبت به قبلی
           </span>
         ) : null}
       </div>
@@ -177,14 +171,12 @@ export function HeroWeather({
       {/* Forecast fallback notices */}
       {forecast.available && forecast.stale ? (
         <p className="mt-3 rounded-2xl bg-white/70 px-3.5 py-2.5 text-[11px] leading-5 text-amber-700 shadow-soft dark:bg-white/10 dark:text-amber-400">
-          سرویس پیش‌بینی هوا موقتاً در دسترس نیست؛ آخرین داده معتبر دریافت‌شده نمایش داده
-          می‌شود.
+          پیش‌بینی هوا موقتاً در دسترس نیست؛ آخرین پیش‌بینی معتبر نشان داده می‌شود.
         </p>
       ) : null}
       {!forecast.available ? (
         <p className="mt-3 rounded-2xl bg-white/70 px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground shadow-soft dark:bg-white/10">
-          سرویس پیش‌بینی هوا در حال حاضر در دسترس نیست و داده کش‌شده‌ای موجود نیست.
-          داده‌های اندازه‌گیری‌شده ایستگاه محلی مستقل از این سرویس هستند و به‌روز
+          پیش‌بینی هوا فعلاً در دسترس نیست. اندازه‌گیری‌های روستا مستقل از آن به‌روز
           می‌شوند.
         </p>
       ) : null}

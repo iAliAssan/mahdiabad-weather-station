@@ -6,8 +6,8 @@ import { getSettings } from "@/lib/services/settings";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "تاریخچه هواشناسی",
-  description: "تاریخچه دما، رطوبت و فشار هوای ثبت‌شده توسط ایستگاه محلی مهدی‌آباد",
+  title: "تاریخچه هوا",
+  description: "تاریخچه دما، رطوبت و فشار هوای ثبت‌شده در مهدی‌آباد",
 };
 
 export default async function HistoryPage() {
@@ -15,10 +15,9 @@ export default async function HistoryPage() {
   return (
     <PublicShell>
       <div className="min-w-0">
-        <h1 className="text-xl font-black">تاریخچه هواشناسی</h1>
+        <h1 className="text-xl font-black">تاریخچه هوا</h1>
         <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-          داده‌های اندازه‌گیری‌شده ایستگاه محلی مهدی‌آباد — سنسور AHT20 (دما و رطوبت) و
-          BMP280 (فشار). تاریخ‌ها بر اساس تقویم شمسی نمایش داده می‌شوند.
+          هوای ثبت‌شده روستا در روزهای گذشته. تاریخ‌ها شمسی است.
         </p>
         <div className="mt-5">
           <HistoryExplorer timeZone={settings.stationTimezone} />

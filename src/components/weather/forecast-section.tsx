@@ -8,7 +8,6 @@ import { faNumber, toPersianDigits } from "@/lib/i18n/format";
 import { formatJalaliDayMonth, weekdayName } from "@/lib/i18n/jalali";
 import { getWeatherCondition, resolveIconKey } from "@/lib/weather-codes";
 import type { ForecastResult } from "@/lib/services/open-meteo";
-import { OPEN_METEO_ATTRIBUTION } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -32,7 +31,8 @@ const VIEWS: { key: View; label: string }[] = [
  *    never widens the page);
  *  • daily forecast as slim list rows (day / glyph + condition /
  *    H-L) with hairline dividers.
- * All values are model data (Open-Meteo) and labelled as such.
+ * All values are forecast data — the footer and about page carry
+ * the one clean attribution.
  */
 export function ForecastSection({ forecast, timeZone }: Props) {
   const [view, setView] = useState<View>("today");
@@ -45,12 +45,10 @@ export function ForecastSection({ forecast, timeZone }: Props) {
         </h2>
         <div className="card-flat mt-3 rounded-[1.25rem] p-8 text-center shadow-soft sm:rounded-[1.4rem]">
           <p className="text-sm font-bold text-muted-foreground">
-            پیش‌بینی هوا در دسترس نیست
+            پیش‌بینی هوا فعلاً در دسترس نیست
           </p>
           <p className="mt-2 text-xs leading-6 text-muted-foreground">
-            سرویس Open-Meteo در حال حاضر پاسخ نمی‌دهد و داده کش‌شده معتبری وجود ندارد.
-            اندازه‌گیری‌های ایستگاه محلی به‌طور مستقل در بخش‌های دیگر صفحه نمایش داده
-            می‌شود.
+            هوای اندازه‌گیری‌شده روستا در بالای صفحه به‌روز است.
           </p>
         </div>
       </section>
@@ -77,23 +75,11 @@ export function ForecastSection({ forecast, timeZone }: Props) {
           options={VIEWS}
         />
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-        {forecast.stale ? (
-          <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
-            داده کش‌شده
-          </span>
-        ) : null}
-        <span>مدل {OPEN_METEO_ATTRIBUTION.name}</span>
-        {forecast.fetchedAt ? (
-          <span className="tabular-nums">
-            · به‌روزرسانی{" "}
-            {new Date(forecast.fetchedAt).toLocaleTimeString("fa-IR", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
-        ) : null}
-      </div>
+      {forecast.stale ? (
+        <span className="mt-1 inline-flex items-center rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+          آخرین پیش‌بینی معتبر
+        </span>
+      ) : null}
 
       {view === "today" ? (
         /* Hourly strip — one white card, "اکنون" elevated */
@@ -154,7 +140,7 @@ export function ForecastSection({ forecast, timeZone }: Props) {
             </>
           ) : (
             <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-              داده ساعتی موجود نیست.
+              فعلاً اطلاعاتی برای نمایش نیست.
             </p>
           )}
         </div>

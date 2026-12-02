@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { getSettings } from "@/lib/services/settings";
-import { DASTKHAT_ATTRIBUTION, OPEN_METEO_ATTRIBUTION } from "@/lib/constants";
+import { OPEN_METEO_ATTRIBUTION } from "@/lib/constants";
 import { formatJalaliDate } from "@/lib/i18n/jalali";
 
-/** Minimal footer floating on the sky gradient. */
+/**
+ * Short, elegant footer floating on the sky gradient —
+ * a warm title, one calm description line, the forecast
+ * attribution, and two quiet links. Nothing more.
+ */
 export async function SiteFooter() {
   const settings = await getSettings();
   const year = formatJalaliDate(new Date(), settings.stationTimezone).slice(0, 4);
@@ -12,48 +16,50 @@ export async function SiteFooter() {
     <footer className="border-t hairline bg-white/40 backdrop-blur-md dark:border-white/10 dark:bg-[#0b1424]/40">
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          {/* Title + one calm description line */}
           <div className="min-w-0 max-w-sm">
             <div className="text-sm font-bold text-ink">{settings.siteName}</div>
             <p className="mt-2 text-xs leading-6 text-muted-foreground">
-              {settings.footerText} — {settings.siteDescription}
+              {settings.footerText}
             </p>
-            {settings.siteContact ? (
-              <p className="mt-2 text-xs text-muted-foreground">{settings.siteContact}</p>
-            ) : null}
+            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+              {settings.siteDescription}
+            </p>
           </div>
+
+          {/* Links + attribution, right-aligned on wide screens */}
           <div className="flex min-w-0 flex-col gap-2.5 text-xs text-muted-foreground sm:items-end">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-foreground/80">منابع داده:</span>
-              <a
-                href={OPEN_METEO_ATTRIBUTION.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-primary underline-offset-4 hover:underline"
+            <div className="flex items-center gap-2.5">
+              <Link
+                href="/about"
+                className="text-foreground/80 underline-offset-4 hover:text-primary hover:underline"
               >
-                پیش‌بینی هوا: Open-Meteo
-              </a>
-              <span aria-hidden>·</span>
-              <span>اندازه‌گیری محلی: AHT20 / BMP280</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <a
-                href={DASTKHAT_ATTRIBUTION.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline-offset-4 hover:text-primary hover:underline"
-              >
-                فونت {DASTKHAT_ATTRIBUTION.name}
-              </a>
-              <span aria-hidden>·</span>
+                درباره ایستگاه
+              </Link>
+              <span aria-hidden className="text-muted-foreground/50">
+                ·
+              </span>
               <Link
                 href="/admin"
-                className="underline-offset-4 hover:text-primary hover:underline"
+                className="text-foreground/80 underline-offset-4 hover:text-primary hover:underline"
               >
                 ورود مدیران
               </Link>
             </div>
+            <p>
+              پیش‌بینی هوا با کمک{" "}
+              <a
+                href={OPEN_METEO_ATTRIBUTION.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-4 hover:text-primary hover:underline"
+              >
+                داده‌های Open-Meteo
+              </a>{" "}
+              انجام می‌شود.
+            </p>
             <p className="text-[11px] text-muted-foreground/70">
-              © {year} — تمام حقوق برای اهالی مهدی‌آباد محفوظ است.
+              © {year} — ساخته‌شده برای اهالی مهدی‌آباد
             </p>
           </div>
         </div>

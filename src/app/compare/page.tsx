@@ -5,13 +5,12 @@ import { faNumber, faRelativeTime } from "@/lib/i18n/format";
 import { getComparison } from "@/lib/services/comparison";
 import { getSettings } from "@/lib/services/settings";
 import { getWeatherCondition, resolveIconKey } from "@/lib/weather-codes";
-import { OPEN_METEO_ATTRIBUTION } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "مقایسه آب‌وهوای مناطق اطراف",
-  description: "مقایسه وضعیت آب‌وهوای مهدی‌آباد با رویدر، فین، بندرعباس و مناطق اطراف",
+  title: "هوای مناطق اطراف",
+  description: "مقایسه هوای مهدی‌آباد با بندرعباس، قشم، میناب و مناطق اطراف",
 };
 
 export default async function ComparePage() {
@@ -20,16 +19,15 @@ export default async function ComparePage() {
   return (
     <PublicShell>
       <div className="min-w-0">
-        <h1 className="text-xl font-black">مقایسه آب‌وهوای مناطق اطراف</h1>
+        <h1 className="text-xl font-black">هوای مناطق اطراف</h1>
         <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-          داده‌های مهدی‌آباد از اندازه‌گیری ایستگاه محلی و داده سایر مناطق از پیش‌بینی
-          مدل هواشناسی Open-Meteo دریافت می‌شود؛ منبع هر داده مشخص است.
+          هوای مهدی‌آباد با ایستگاه محلی روستا اندازه‌گیری می‌شود؛ هوای سایر مناطق
+          بر اساس پیش‌بینی است.
         </p>
 
         {result.allStale && result.available ? (
           <p className="mt-4 rounded-xl bg-amber-400/12 px-3 py-2 text-xs leading-6 text-amber-700 dark:text-amber-400">
-            سرویس پیش‌بینی موقتاً در دسترس نیست؛ آخرین داده معتبر کش‌شده نمایش داده
-            می‌شود.
+            پیش‌بینی موقتاً در دسترس نیست؛ آخرین داده معتبر نمایش داده می‌شود.
           </p>
         ) : null}
 
@@ -45,17 +43,17 @@ export default async function ComparePage() {
                   <span className="truncate text-sm font-bold">{row.name}</span>
                   {row.isStation ? (
                     <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary">
-                      ایستگاه محلی
+                      اندازه‌گیری محلی
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-white/50 px-2 py-0.5 text-[9px] text-muted-foreground dark:bg-white/10">
-                      Open-Meteo
+                      پیش‌بینی
                     </span>
                   )}
                 </div>
                 {row.stale ? (
                   <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-400">
-                    کش‌شده
+                    آخرین داده معتبر
                   </span>
                 ) : null}
               </div>
@@ -98,7 +96,7 @@ export default async function ComparePage() {
                   <th className="px-4 py-3 text-right font-medium">فشار (hPa)</th>
                   <th className="px-4 py-3 text-right font-medium">وضعیت آسمان</th>
                   <th className="px-4 py-3 text-right font-medium">باد</th>
-                  <th className="px-4 py-3 text-right font-medium">منبع داده</th>
+                  <th className="px-4 py-3 text-right font-medium">منبع</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,7 +112,7 @@ export default async function ComparePage() {
                           <span className="font-bold">{row.name}</span>
                           {row.stale ? (
                             <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-400">
-                              کش‌شده
+                              آخرین داده معتبر
                             </span>
                           ) : null}
                         </div>
@@ -165,22 +163,11 @@ export default async function ComparePage() {
           </div>
         </div>
 
-        <p className="mt-4 text-[11px] leading-6 text-muted-foreground">
-          منبع داده مناطق اطراف:{" "}
-          <a
-            href={OPEN_METEO_ATTRIBUTION.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-primary hover:underline"
-          >
-            {OPEN_METEO_ATTRIBUTION.name}
-          </a>{" "}
-          — داده مهدی‌آباد فقط در صورتی نمایش داده می‌شود که ایستگاه محلی داده اندازه‌گیری‌شده
-          داشته باشد.
-          {result.fetchedAt
-            ? ` آخرین به‌روزرسانی پیش‌بینی‌ها: ${faRelativeTime(new Date(result.fetchedAt))}.`
-            : ""}
-        </p>
+        {result.fetchedAt ? (
+          <p className="mt-4 text-[11px] leading-6 text-muted-foreground">
+            آخرین به‌روزرسانی: {faRelativeTime(new Date(result.fetchedAt))}
+          </p>
+        ) : null}
       </div>
     </PublicShell>
   );
