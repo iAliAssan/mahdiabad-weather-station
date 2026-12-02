@@ -69,8 +69,13 @@ bun run deploy    # = PRISMA_TARGET=workers build + wrangler deploy
 
 > اسکریپت `cf:build` خودش Prisma را برای هدف Workers تولید می‌کند (`scripts/build.mjs` — کلاینت «workerd» با موتور WASM). برای Hostهای Node (Vercel/VPS/CI) همان `bun run build` قدیمی بدون تغییر کار می‌کند.
 
+> **دو نکته مهم درباره پیکربندی:**
+> - **نام ورکر:** مقدار `name` در `wrangler.jsonc` باید دقیقاً همان نام ورکر شما در داشبورد Cloudflare باشد — اینجا `weather-station2` (هدف فعلی استقرار). اگر ورکر دیگری دارید، فقط همین یک مقدار را تغییر دهید.
+> - **بایندینگ `WORKER_SELF_REFERENCE` حذف شد:** آن بایندینگ سرویس برای revalidation مبتنی بر تگ/ISR است؛ این برنامه هیچ `revalidatePath/revalidateTag` و هیچ مسیر ISR ندارد (همه مسیرها force-dynamic اند)، پس بایندینگ مرده بود و در استقرار خطای «Worker not found» می‌گرفت. اگر در آینده ISR اضافه شد، دوباره با `"service"` برابر نامِ همان ورکر اضافه شود.
+> - **حین Build نیازی به `DATABASE_URL` نیست:** در فاز `next build` هیچ پرس‌وجوی دیتابیسی اجرا نمی‌شود (تنها صفحه ۴۰۴ از root layout پیش‌تولید می‌شود و تنظیمات پیش‌فرض کامپایل‌شده را می‌گیرد — ببینید `isStaticBuildPhase` در `src/lib/env.ts`). اتصال دیتابیس فقط در زمان اجرا برقرار می‌شود: از بایندینگ `HYPERDRIVE` (روش اصلی) یا در نبود آن از Secret `DATABASE_URL`.
+
 ### گام ۴ — راه‌اندازی اولیه
-`https://mahdiabad-weather-station.<account>.workers.dev/admin/setup` → ساخت اولین مدیر کل. (اگر مدیران قبلی روی Supabase موجودند، با همان نام کاربری و رمز قبلی وارد شوند — هش‌ها سازگارند و در اولین ورود به PBKDF2 ارتقا می‌یابند.)
+`https://weather-station2.<account>.workers.dev/admin/setup` → ساخت اولین مدیر کل. (اگر مدیران قبلی روی Supabase موجودند، با همان نام کاربری و رمز قبلی وارد شوند — هش‌ها سازگارند و در اولین ورود به PBKDF2 ارتقا می‌یابند.)
 
 ### گام ۵ — پیش‌نمایش محلی (workerd واقعی)
 ```bash

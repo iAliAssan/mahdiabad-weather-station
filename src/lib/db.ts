@@ -33,6 +33,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { isStaticBuildPhase } from "@/lib/env";
 
 interface CloudflareEnvLike {
   HYPERDRIVE?: { connectionString: string };
@@ -84,6 +85,22 @@ function getClient(): PrismaClient {
       store.__mwsPrisma = createWorkerClient(store.env ?? {});
     }
     return store.__mwsPrisma;
+  }
+
+  // --- `next build` static generation (no Workers request context,
+  //     no DATABASE_URL on CI/build machines): fail fast with a clear
+  //     error instead of letting Prisma throw its generic
+  //     "Environment variable not found: DATABASE_URL". Callers that
+  //     legitimately render at build time (root layout / 404) catch this
+  //     and fall back to defaults; everything else is force-dynamic and
+  //     only ever runs at runtime. ---
+  if (isStaticBuildPhase()) {
+    throw new Error(
+      "Database is not available during static generation (build phase): " +
+        "this app serves all routes at runtime. On the Cloudflare Worker the " +
+        "connection comes from the HYPERDRIVE binding (or the DATABASE_URL " +
+        "secret) — see docs/DEPLOYMENT.md."
+    );
   }
 
   // --- Node.js: classic client (SQLite dev DB), one global instance. ---

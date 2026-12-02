@@ -3,6 +3,7 @@
  * and short TTL so pages stay fast without hammering the database.
  */
 import { db } from "@/lib/db";
+import { isStaticBuildPhase } from "@/lib/env";
 import {
   ALLOWED_ACCENTS,
   DEFAULT_FORECAST_CACHE_TTL_MINUTES,
@@ -202,6 +203,14 @@ function coerce(raw: Record<string, string>): SiteSettings {
 
 export async function getSettings(force = false): Promise<SiteSettings> {
   if (!force && cache && cache.expiresAt > Date.now()) return cache.value;
+  // During `next build` static generation (prerender of the built-in 404
+  // page through the root layout) no database is reachable — no
+  // DATABASE_URL on CI/Workers-Build machines and no Hyperdrive context —
+  // so serve the compiled-in defaults and query nothing. Every real page
+  // and API route is force-dynamic and reads the database at RUNTIME on
+  // the Worker (via Hyperdrive). This is a build-phase-only shortcut, not
+  // an error handler: runtime failures still propagate to the caller.
+  if (isStaticBuildPhase()) return DEFAULT_SETTINGS;
   const rows = await db.siteSetting.findMany();
   const raw: Record<string, string> = {};
   for (const row of rows) raw[row.key] = row.value;

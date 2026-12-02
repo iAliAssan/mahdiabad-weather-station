@@ -43,4 +43,17 @@ export function isProduction(): boolean {
   return process.env.NODE_ENV === "production";
 }
 
+/**
+ * True only while `next build` prerenders pages (static generation), i.e.
+ * NEXT_PHASE === "phase-production-build". DATABASE_URL/secrets are usually
+ * absent on CI/build machines (Cloudflare Workers Builds), so database
+ * access must be avoided in this phase: every route of this app is
+ * force-dynamic and serves at runtime, where the Worker resolves the
+ * connection through the HYPERDRIVE binding (or the DATABASE_URL secret).
+ * See docs/DEPLOYMENT.md (§ Cloudflare Workers — build-time behavior).
+ */
+export function isStaticBuildPhase(): boolean {
+  return process.env.NEXT_PHASE === "phase-production-build";
+}
+
 export { requireEnv };
