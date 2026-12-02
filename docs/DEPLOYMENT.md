@@ -96,6 +96,11 @@ bun run preview                     # wrangler dev روی workerd
   ```bash
   DATABASE_URL="<رشته Pooler>" bunx prisma migrate deploy --schema prisma/schema.postgres.prisma
   ```
+- **دیتابیس تازه؟** نقش‌ها و مجوزهای سیستمی باید یک‌بار seed شوند (پیش از ساخت اولین مدیر در `/admin/setup` — وگرنه خطای ۵۰۰ «نقش‌های سیستمی هنوز مقداردهی نشده‌اند» می‌گیرید). دیتابیس موجود که قبلاً seed شده نیازی ندارد:
+  ```bash
+  DATABASE_URL="<رشته Pooler>" bun scripts/seed-roles-postgres.ts
+  ```
+  (معادل Postgres اسکریپت `scripts/seed-roles.ts`؛ idempotent و فقط نقش/مجوز — داده‌های سایت را تغییر نمی‌دهد.)
 
 ---
 
