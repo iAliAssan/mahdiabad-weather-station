@@ -23,7 +23,7 @@ export async function GET(
 
   const submission = await db.gallerySubmission.findFirst({
     where: { storedFileName: name },
-    select: { status: true },
+    select: { status: true, mimeType: true },
   });
 
   if (!submission) {
@@ -42,7 +42,7 @@ export async function GET(
     }
   }
 
-  const image = await readReportImage(name);
+  const image = await readReportImage(name, submission.mimeType);
   if (!image) {
     return new Response("Not found", { status: 404 });
   }

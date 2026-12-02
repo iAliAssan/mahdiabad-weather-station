@@ -4,6 +4,7 @@
 
 - **ORM:** Prisma
 - **تولید (استقرار):** PostgreSQL — اسکیمای `prisma/schema.postgres.prisma` و Migrationهای `prisma/migrations/`
+- **استقرار Cloudflare Workers:** همان اسکیمای PG با `previewFeatures = ["driverAdapters"]` و خروجی پیش‌فرض `node_modules/.prisma/client` تولید می‌شود؛ روی workerd کلاینت از مسیر شرطی «workerd» روی موتور WASM اجرا می‌شود (بدون باینری Rust). اسکریپت هدف‌دار: `scripts/build.mjs`.
 - **توسعه محلی:** SQLite — اسکیمای `prisma/schema.prisma` (تولید خودکار نسخه PG با `node scripts/gen-postgres-schema.mjs`)
 - **مقیاس زمان:** همه زمان‌ها UTC ذخیره و در نمایش به منطقه زمانی تنظیم‌شده (پیش‌فرض `Asia/Tehran`) تبدیل می‌شوند.
 - چون SQLite از `enum/Json/Decimal` پشتیبانی نمی‌کند، مقادیر شمارشی به‌صورت `String` با اعتبارسنجی Zod در کد و مقادیر اندازه‌گیری به‌صورت `Float` ذخیره می‌شوند — این انتخاب، اسکیما را بین دو PROVIDER یکسان نگه می‌دارد.
@@ -65,7 +66,7 @@
 `level` (info/warn/error)، `category` (system/auth/device/api/admin/open-meteo)، `message`، `details` (JSON رشته‌ای، بدون مقدار حساس)، `adminId?`. ایندکس‌های `createdAt`، `(category, createdAt)`، `(level, createdAt)`.
 
 ### ۱۴) `GallerySubmission` — گزارش‌های هوای مردم (فعال)
-`submitterName`، `contactInfo?`، `description?`، `originalFileName`، `storedFileName`، `fileSize`، `mimeType`، `status` (pending/approved/rejected)، `reviewedById/At`، `reviewNote`. هر ارسال ابتدا `pending` است و تنها پس از تأیید مدیر عمومی می‌شود. تصاویر با sharp بازرمزگذاری می‌شوند (حذف EXIF، حداکثر عرض ۱۲۸۰) و فقط از طریق `/api/site/report-image/[name]` و تنها برای ارسال‌های تأییدشده سرو می‌شوند.
+`submitterName`، `contactInfo?`، `description?`، `originalFileName`، `storedFileName`، `fileSize`، `mimeType`، `status` (pending/approved/rejected)، `reviewedById/At`، `reviewNote`. هر ارسال ابتدا `pending` است و تنها پس از تأیید مدیر عمومی می‌شود. تصاویر در **Cloudflare R2** ذخیره می‌شوند (اعتبارسنجی magic-byte، حذف segmentهای EXIF/GPS در JPEG با pure-JS، سقف ۴MB) و فقط از طریق `/api/site/report-image/[name]` و تنها برای ارسال‌های تأییدشده سرو می‌شوند.
 
 ### ۱۵) `GalleryImage` — تصاویر تأییدشده (آینده)
 `submissionId` (یکتا، nullable)، `title`، `fileName`، `width/height`، `capturedAt`، `sortOrder`، `isActive`، `publishedAt`.

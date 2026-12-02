@@ -11,19 +11,19 @@ import { toPersianDigits, toLatinDigits, faNumber, faRelativeTime, windDirection
 import { deviceReadingSchema } from "@/lib/validation/schemas";
 
 describe("API key lifecycle", () => {
-  test("generated key has expected shape", () => {
-    const k = generateApiKey();
+  test("generated key has expected shape", async () => {
+    const k = await generateApiKey();
     expect(k.fullKey.startsWith(API_KEY_PREFIX)).toBe(true);
     expect(k.fullKey.length).toBeGreaterThan(40);
     expect(k.keyPrefix).toBe(k.fullKey.slice(0, 12));
     expect(k.keyHash).toHaveLength(64); // sha256 hex
   });
 
-  test("hash is deterministic and verifiable", () => {
-    const k = generateApiKey();
-    expect(hashApiKey(k.fullKey)).toBe(k.keyHash);
-    expect(verifyKeyHash(k.fullKey, k.keyHash)).toBe(true);
-    expect(verifyKeyHash(k.fullKey + "x", k.keyHash)).toBe(false);
+  test("hash is deterministic and verifiable", async () => {
+    const k = await generateApiKey();
+    expect(await hashApiKey(k.fullKey)).toBe(k.keyHash);
+    expect(await verifyKeyHash(k.fullKey, k.keyHash)).toBe(true);
+    expect(await verifyKeyHash(k.fullKey + "x", k.keyHash)).toBe(false);
   });
 
   test("bearer extraction", () => {

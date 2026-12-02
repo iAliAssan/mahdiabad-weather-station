@@ -5,9 +5,10 @@
  * (optional image), website (honeypot — must stay empty).
  *
  * Protections: per-IP rate limiting (3/hour), honeypot spam trap,
- * strict server-side validation, image type/size limits and full
- * re-encoding via sharp. Every submission is stored as `pending`
- * and stays invisible until an administrator approves it.
+ * strict server-side validation, image type/size limits with
+ * magic-byte validation and EXIF stripping in pure JS. Every
+ * submission is stored as `pending` and stays invisible until an
+ * administrator approves it.
  */
 import { apiFail, apiFromError, apiOk, ERRORS } from "@/lib/api/response";
 import { rateLimit } from "@/lib/api/rate-limit";

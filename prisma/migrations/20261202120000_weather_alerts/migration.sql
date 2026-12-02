@@ -6,11 +6,11 @@ CREATE TABLE "WeatherAlert" (
     "severity" TEXT NOT NULL,
     "message" TEXT NOT NULL,
     "dedupeKey" TEXT NOT NULL,
-    "validFrom" DATETIME NOT NULL,
-    "validUntil" DATETIME NOT NULL,
+    "validFrom" TIMESTAMP(3) NOT NULL,
+    "validUntil" TIMESTAMP(3) NOT NULL,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
     CONSTRAINT "WeatherAlert_pkey" PRIMARY KEY ("id")
 );
 CREATE UNIQUE INDEX "WeatherAlert_dedupeKey_key" ON "WeatherAlert"("dedupeKey");

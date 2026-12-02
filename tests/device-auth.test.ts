@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import {
   canonicalString,
   computeDeviceSignature,
@@ -20,36 +20,40 @@ describe("device HMAC authentication", () => {
   });
   const ts = Math.floor(Date.now() / 1000);
   const nonce = "aabbccdd11223344";
-  const bodyHash = bodySha256Hex(body);
+  let bodyHash: string;
+
+  beforeAll(async () => {
+    bodyHash = await bodySha256Hex(body);
+  });
 
   test("canonical string format", () => {
     expect(canonicalString("dev", 123, "n", "h")).toBe("dev\n123\nn\nh");
   });
 
-  test("valid signature verifies", () => {
-    const sig = computeDeviceSignature(SECRET, "mahdiabad-station-01", ts, nonce, bodyHash);
+  test("valid signature verifies", async () => {
+    const sig = await computeDeviceSignature(SECRET, "mahdiabad-station-01", ts, nonce, bodyHash);
     expect(
-      verifySignature(
+      await verifySignature(
         { deviceId: "mahdiabad-station-01", timestamp: ts, nonce, bodySha256: bodyHash, signature: sig },
         SECRET
       )
     ).toBe(true);
   });
 
-  test("tampered body fails verification", () => {
-    const sig = computeDeviceSignature(SECRET, "mahdiabad-station-01", ts, nonce, bodyHash);
+  test("tampered body fails verification", async () => {
+    const sig = await computeDeviceSignature(SECRET, "mahdiabad-station-01", ts, nonce, bodyHash);
     expect(
-      verifySignature(
-        { deviceId: "mahdiabad-station-01", timestamp: ts, nonce, bodySha256: bodySha256Hex("{}"), signature: sig },
+      await verifySignature(
+        { deviceId: "mahdiabad-station-01", timestamp: ts, nonce, bodySha256: await bodySha256Hex("{}"), signature: sig },
         SECRET
       )
     ).toBe(false);
   });
 
-  test("wrong secret fails", () => {
-    const sig = computeDeviceSignature(SECRET, "mahdiabad-station-01", ts, nonce, bodyHash);
+  test("wrong secret fails", async () => {
+    const sig = await computeDeviceSignature(SECRET, "mahdiabad-station-01", ts, nonce, bodyHash);
     expect(
-      verifySignature(
+      await verifySignature(
         { deviceId: "mahdiabad-station-01", timestamp: ts, nonce, bodySha256: bodyHash, signature: sig },
         "other-secret"
       )
@@ -76,15 +80,15 @@ describe("device HMAC authentication", () => {
 describe("secret encryption at rest", () => {
   process.env.ENCRYPTION_KEY = "test-encryption-key-0123456789abcdef";
 
-  test("round-trip encrypt/decrypt", () => {
+  test("round-trip encrypt/decrypt", async () => {
     const secret = generateDeviceSecret();
-    const enc = encryptSecret(secret);
+    const enc = await encryptSecret(secret);
     expect(enc).not.toContain(secret);
-    expect(decryptSecret(enc)).toBe(secret);
+    expect(await decryptSecret(enc)).toBe(secret);
   });
 
-  test("corrupted payload returns null", () => {
-    const enc = encryptSecret(SECRET);
-    expect(decryptSecret(enc.slice(0, -4) + "AAAA")).toBeNull();
+  test("corrupted payload returns null", async () => {
+    const enc = await encryptSecret(SECRET);
+    expect(await decryptSecret(enc.slice(0, -4) + "AAAA")).toBeNull();
   });
 });

@@ -15,6 +15,20 @@ const src = join(__dirname, "..", "prisma", "schema.prisma");
 const dst = join(__dirname, "..", "prisma", "schema.postgres.prisma");
 
 let schema = readFileSync(src, "utf8");
+// Cloudflare Workers: enable driver adapters and keep the DEFAULT output
+// location (node_modules/.prisma/client). The generated client ships
+// "workerd" export/import conditions that route to the WASM engine
+// (no Rust query-engine binaries, no node:fs) — OpenNext + wrangler rely
+// on exactly this layout, so a custom output directory must NOT be set.
+schema = schema.replace(
+  `generator client {
+  provider = "prisma-client-js"
+}`,
+  `generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}`
+);
 schema = schema.replace(
   `datasource db {
   provider = "sqlite"

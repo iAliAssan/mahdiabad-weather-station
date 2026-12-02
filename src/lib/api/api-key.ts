@@ -6,9 +6,11 @@
  *  - Only SHA-256(key) is stored (keyHash); the full key is shown once.
  *  - keyPrefix (first 12 chars) is stored for lookup and display.
  *  - Verification: lookup by prefix, then constant-time hash compare.
+ *
+ * Hashing runs on the Web Crypto API (see src/lib/crypto.ts) so the
+ * same code works on Node.js and Cloudflare Workers.
  */
-import { randomBytes } from "node:crypto";
-import { safeEqual, sha256 } from "@/lib/crypto";
+import { randomToken, safeEqual, sha256 } from "@/lib/crypto";
 
 export const API_KEY_PREFIX = "mws_";
 export const KEY_PREFIX_DISPLAY_LEN = 12; // e.g. "mws_a1b2c3d4"
@@ -19,17 +21,17 @@ export interface GeneratedApiKey {
   keyHash: string;
 }
 
-export function generateApiKey(): GeneratedApiKey {
-  const secret = randomBytes(32).toString("base64url"); // 43 chars
+export async function generateApiKey(): Promise<GeneratedApiKey> {
+  const secret = randomToken(32); // 43 url-safe chars
   const fullKey = `${API_KEY_PREFIX}${secret}`;
   return {
     fullKey,
     keyPrefix: fullKey.slice(0, KEY_PREFIX_DISPLAY_LEN),
-    keyHash: sha256(fullKey),
+    keyHash: await sha256(fullKey),
   };
 }
 
-export function hashApiKey(fullKey: string): string {
+export async function hashApiKey(fullKey: string): Promise<string> {
   return sha256(fullKey);
 }
 
@@ -48,6 +50,6 @@ export function extractHeaderKey(req: Request): string | null {
 }
 
 /** Verify a presented key against the stored hash (constant time). */
-export function verifyKeyHash(fullKey: string, keyHash: string): boolean {
-  return safeEqual(sha256(fullKey), keyHash);
+export async function verifyKeyHash(fullKey: string, keyHash: string): Promise<boolean> {
+  return safeEqual(await sha256(fullKey), keyHash);
 }

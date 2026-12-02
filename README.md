@@ -72,7 +72,7 @@
 | نمودار | Recharts (سبک و واکنش‌گرا) |
 | Backend | Next.js API Routes (REST نسخه‌بندی‌شده) |
 | دیتابیس | PostgreSQL در استقرار (Supabase) + SQLite برای توسعه محلی، با Prisma ORM |
-| احراز هویت مدیران | Session امن با کوکی HttpOnly + هش Argon2id (`@node-rs/argon2`) |
+| احراز هویت مدیران | Session امن با کوکی HttpOnly + هش PBKDF2-SHA256 (WebCrypto — سازگار با Workers) |
 | احراز هویت دستگاه | HMAC-SHA256 + Timestamp + Nonce یک‌بارمصرف (ضد Replay) |
 | فونت | Dastkhat (متغیر، WOFF2، محلی) |
 | تست | Bun test (۴۲ تست واحد) |
@@ -195,8 +195,9 @@ signature = hmac_sha256(secret, canonical).hexdigest()
 ## Build تولیدی
 
 ```bash
-bun run build    # بررسی نوع‌ها + ساخت بهینه خروجی standalone
-bun run start    # اجرای خروجی تولیدی
+bun run build       # هدف Node — خروجی standalone در .next/standalone
+bun run cf:build    # هدف Cloudflare Workers — ورکر OpenNext در .open-next/worker.js
+bun run start       # اجرای خروجی Node تولیدی
 ```
 
 کنترل کیفیت:
@@ -211,7 +212,16 @@ bun test                 # ۴۲ تست واحد
 
 ## استقرار
 
-ترکیب پیشنهادی (رایگان/کم‌هزینه): **Vercel + Supabase** — به‌همراه تحلیل مقایسه‌ای Netlify / Render / GitHub Pages در سند استقرار.
+ترکیب اصلی این شاخه: **Cloudflare Workers + Supabase** — با OpenNext روی workerd، دیتابیس موجود از طریق Hyperdrive و تصاویر گزارش‌ها در R2:
+
+```bash
+bun install
+bun run deploy     # = build هدف Workers + wrangler deploy
+```
+
+مراحل کامل (ساخت باکت‌های R2 و Hyperdrive، Secretها، پیش‌نمایش محلی با `bun run preview` و نکات پلن رایگان): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
+جایگزین بدون تغییر کد: **Vercel + Supabase**
 
 ```bash
 # روی Vercel:

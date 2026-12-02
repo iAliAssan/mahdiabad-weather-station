@@ -5,7 +5,7 @@
 import { db } from "@/lib/db";
 import { apiFail, apiFromError, apiOk, ERRORS, readJsonBody } from "@/lib/api/response";
 import { loginSchema } from "@/lib/validation/schemas";
-import { verifyPassword } from "@/lib/auth/password";
+import { verifyPassword, isLegacyPasswordHash, hashPassword } from "@/lib/auth/password";
 import { createSession, verifySameOrigin } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/api/rate-limit";
 import { getClientIp } from "@/lib/api/client-ip";
@@ -107,6 +107,18 @@ export async function POST(req: Request) {
       data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
     });
 
+    // Workers migration: legacy $argon2id$ hashes are transparently
+    // upgraded to PBKDF2 on the first successful login.
+    if (isLegacyPasswordHash(admin.passwordHash)) {
+      await db.admin.update({
+        where: { id: admin.id },
+        data: { passwordHash: await hashPassword(password) },
+      });
+      await logEvent("info", "auth", "password hash upgraded to PBKDF2", {
+        username,
+      });
+    }
+
     await createSession(admin.id, {
       ip,
       userAgent: req.headers.get("user-agent") ?? undefined,
@@ -114,7 +126,7 @@ export async function POST(req: Request) {
 
     await logEvent("info", "auth", "admin logged in", {
       username,
-      ipHash: hashIp(ip).slice(0, 8),
+      ipHash: (await hashIp(ip)).slice(0, 8),
       adminId: admin.id,
     });
 

@@ -17,8 +17,7 @@
  * non-sensitive data), but TLS must be enabled as soon as the module
  * supports it. See docs/SECURITY.md and docs/DEVICE-INTEGRATION.md.
  */
-import { createHash } from "node:crypto";
-import { hmacSha256, safeEqual } from "@/lib/crypto";
+import { hmacSha256, safeEqual, sha256 } from "@/lib/crypto";
 import { DEVICE_AUTH_TIMESTAMP_TOLERANCE_SEC } from "@/lib/constants";
 
 export interface DeviceAuthInput {
@@ -60,17 +59,17 @@ export function canonicalString(
   return `${deviceId}\n${timestamp}\n${nonce}\n${bodySha256}`;
 }
 
-export function bodySha256Hex(body: string): string {
-  return createHash("sha256").update(body, "utf8").digest("hex");
+export async function bodySha256Hex(body: string): Promise<string> {
+  return sha256(body);
 }
 
-export function computeDeviceSignature(
+export async function computeDeviceSignature(
   secret: string,
   deviceId: string,
   timestamp: number,
   nonce: string,
   bodySha256: string
-): string {
+): Promise<string> {
   return hmacSha256(secret, canonicalString(deviceId, timestamp, nonce, bodySha256));
 }
 
@@ -87,8 +86,8 @@ export function checkTimestamp(timestamp: number, nowSec = Math.floor(Date.now()
   };
 }
 
-export function verifySignature(input: DeviceAuthInput, secret: string): boolean {
-  const expected = computeDeviceSignature(
+export async function verifySignature(input: DeviceAuthInput, secret: string): Promise<boolean> {
+  const expected = await computeDeviceSignature(
     secret,
     input.deviceId,
     input.timestamp,

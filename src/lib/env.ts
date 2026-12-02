@@ -1,35 +1,24 @@
 /**
  * Environment variable access with validation.
  * Secrets are ONLY read from environment variables — never from code.
+ * Works in both Node.js (process.env from .env) and Cloudflare Workers
+ * (OpenNext maps vars/secrets into process.env).
  */
-import { createHash } from "node:crypto";
 
 function requireEnv(name: string): string {
   const v = process.env[name];
   if (!v || v.trim() === "") {
     throw new Error(
-      `Missing required environment variable: ${name}. Copy .env.example to .env and fill it in.`
+      `Missing required environment variable: ${name}. Copy .env.example to .env (or .dev.vars.example to .dev.vars) and fill it in.`
     );
   }
   return v;
 }
 
-let cachedDerivedKey: Buffer | null = null;
-
-/** 32-byte key derived from ENCRYPTION_KEY (used for AES-256-GCM at rest). */
-export function getEncryptionKey(): Buffer {
-  const raw = process.env.ENCRYPTION_KEY;
-  if (!raw || raw.length < 32) {
-    throw new Error(
-      "ENCRYPTION_KEY must be set to a random string of at least 32 characters (see .env.example)."
-    );
-  }
-  if (!cachedDerivedKey) {
-    cachedDerivedKey = createHash("sha256").update(raw).digest();
-  }
-  return cachedDerivedKey;
-}
-
+/**
+ * Whether the AES key is configured (length check only — actual key
+ * derivation lives in src/lib/crypto.ts on Web Crypto).
+ */
 export function hasEncryptionKey(): boolean {
   const raw = process.env.ENCRYPTION_KEY;
   return Boolean(raw && raw.length >= 32);

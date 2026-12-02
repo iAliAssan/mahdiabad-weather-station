@@ -77,7 +77,7 @@ export async function POST(req: Request) {
         description: data.description ?? null,
         status: data.status ?? "active",
         isTest: data.isTest ?? false,
-        secretEnc: encryptSecret(secret),
+        secretEnc: await encryptSecret(secret),
         secretHint: secret.slice(-4),
         secretUpdatedAt: new Date(),
       },
@@ -136,7 +136,7 @@ export async function PATCH(req: Request) {
         );
       }
       newSecret = generateDeviceSecret();
-      changes.secretEnc = encryptSecret(newSecret);
+      changes.secretEnc = await encryptSecret(newSecret);
       changes.secretHint = newSecret.slice(-4);
       changes.secretUpdatedAt = new Date();
     }

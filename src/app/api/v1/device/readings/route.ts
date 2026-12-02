@@ -140,15 +140,15 @@ export async function POST(req: Request) {
     }
 
     // 7. Signature verification
-    const secret = decryptSecret(device.secretEnc);
+    const secret = await decryptSecret(device.secretEnc);
     if (!secret) {
       await logEvent("error", "device", "failed to decrypt device secret", {
         deviceId: device.deviceId,
       });
       return apiFail(ERRORS.INTERNAL, "خطای پیکربندی اعتبارنامه دستگاه.", 500);
     }
-    const bodyHash = bodySha256Hex(raw);
-    const ok = verifySignature(
+    const bodyHash = await bodySha256Hex(raw);
+    const ok = await verifySignature(
       {
         deviceId: headers.deviceId,
         timestamp: headers.timestamp,

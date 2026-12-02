@@ -15,6 +15,7 @@
 
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -336,13 +337,18 @@ model CacheEntry {
 }
 
 // ---------- 18. Smart weather alerts ----------
+// Generated from live measurements + Open-Meteo forecast data.
+// One row per (category, basis, local day) — dedupeKey prevents
+// duplicates; validity is enforced by validUntil (alerts expire
+// automatically). Never fabricated: an alert row only exists when
+// real data crossed a configured threshold.
 model WeatherAlert {
   id         String   @id @default(cuid())
-  category   String
-  basis      String
-  severity   String
-  message    String
-  dedupeKey  String   @unique
+  category   String // heat | cold | rain | wind | swing
+  basis      String // measured | forecast
+  severity   String // high | medium
+  message    String // Persian message shown on the site
+  dedupeKey  String   @unique // e.g. "heat:forecast:2026-12-02"
   validFrom  DateTime
   validUntil DateTime
   isActive   Boolean  @default(true)

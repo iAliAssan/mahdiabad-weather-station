@@ -20,6 +20,13 @@ next-env.d.ts
 .env.local
 .env.*.local
 
+# Cloudflare (wrangler local secrets + build output + local state)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.open-next/
+.wrangler/
+
 # database (local dev SQLite files)
 /db/*.db
 /db/*.db-journal

@@ -1,0 +1,63 @@
+{
+  // Cloudflare Workers configuration for the OpenNext (Next.js) adapter.
+  // Docs: https://opennext.js.org/cloudflare — Persian setup guide: docs/DEPLOYMENT.md (§ Cloudflare Workers)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mahdiabad-weather-station",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-09-03",
+  // nodejs_compat is required by OpenNext and by @prisma/adapter-pg
+  // (node:net for Postgres over Hyperdrive).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  // Static assets (public/ and the Next.js build output).
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+
+  // Self-reference service binding — used by OpenNext for full-route
+  // caching/tag-based revalidation (see opennext.js.org/cloudflare/caching).
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "mahdiabad-weather-station"
+    }
+  ],
+
+  "r2_buckets": [
+    // Community report images (src/lib/services/reports.ts reads binding "R2").
+    // Create it once: `bunx wrangler r2 bucket create mahdiabad-report-images`
+    {
+      "binding": "R2",
+      "bucket_name": "mahdiabad-report-images"
+    },
+    // OpenNext incremental cache (ISR cache entries).
+    // Create it once: `bunx wrangler r2 bucket create mahdiabad-weather-station-opennext-cache`
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "mahdiabad-weather-station-opennext-cache"
+    }
+  ],
+
+  // Pooled access to the existing Supabase PostgreSQL database.
+  // The id MUST be replaced with the id of YOUR Hyperdrive:
+  //   `bunx wrangler hyperdrive create mahdiabad-db \
+  //      --connection-string "postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:6543/postgres"`
+  // Until then, only local preview works (localConnectionString below —
+  // the Postgres used by `wrangler dev`; never used in production).
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000-0000-0000-0000-000000000000",
+      "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:55432/mahdiabad"
+    }
+  ]
+
+  // Secrets are NOT stored here. Set them with:
+  //   bunx wrangler secret put ENCRYPTION_KEY
+  //   bunx wrangler secret put IP_HASH_SALT
+  //   bunx wrangler secret put SETUP_SECRET_KEY
+  // (optional: bunx wrangler secret put OPEN_METEO_API_KEY)
+  // For local `wrangler dev`, put the same names in .dev.vars
+  // (template: .dev.vars.example, file is git-ignored).
+}

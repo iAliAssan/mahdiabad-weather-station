@@ -75,7 +75,7 @@ export async function authenticateApiKey(
     401
   );
 
-  if (!dbKey || !verifyKeyHash(presented, dbKey.keyHash)) throw invalid;
+  if (!dbKey || !(await verifyKeyHash(presented, dbKey.keyHash))) throw invalid;
   if (!dbKey.isActive || dbKey.revokedAt) {
     throw new ApiError(
       ERRORS.FORBIDDEN,
@@ -130,7 +130,7 @@ export async function authenticateApiKey(
             method: req.method,
             statusCode: 200,
             durationMs: Date.now() - started,
-            ipHash: hashIp(getClientIp(req)),
+            ipHash: await hashIp(getClientIp(req)),
             userAgent: req.headers.get("user-agent")?.slice(0, 255) ?? null,
           },
         }),

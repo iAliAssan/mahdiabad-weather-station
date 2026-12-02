@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const generated = generateApiKey();
+    const generated = await generateApiKey();
     const created = await db.apiKey.create({
       data: {
         name: data.name,

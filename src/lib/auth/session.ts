@@ -41,9 +41,9 @@ export async function createSession(
   const expiresAt = new Date(Date.now() + SESSION_TTL_HOURS * 3600_000);
   await db.adminSession.create({
     data: {
-      tokenHash: sha256(token),
+      tokenHash: await sha256(token),
       adminId,
-      ipHash: meta.ip ? hashIp(meta.ip) : null,
+      ipHash: meta.ip ? await hashIp(meta.ip) : null,
       userAgent: meta.userAgent?.slice(0, 255) ?? null,
       expiresAt,
     },
@@ -71,7 +71,7 @@ export async function getSession(): Promise<SessionContext | null> {
 export async function getSessionByToken(
   token: string
 ): Promise<SessionContext | null> {
-  const tokenHash = sha256(token);
+  const tokenHash = await sha256(token);
   const session = await db.adminSession.findUnique({
     where: { tokenHash },
     include: {
@@ -124,7 +124,7 @@ export async function destroySession(): Promise<void> {
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) {
     await db.adminSession.updateMany({
-      where: { tokenHash: sha256(token), revokedAt: null },
+      where: { tokenHash: await sha256(token), revokedAt: null },
       data: { revokedAt: new Date() },
     });
   }

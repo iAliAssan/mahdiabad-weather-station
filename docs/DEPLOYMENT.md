@@ -4,59 +4,109 @@
 
 | سرویس | پلن رایگان | سازگاری با معماری | محدودیت‌ها | نتیجه |
 | --- | --- | --- | --- | --- |
-| **Vercel** | Hobby: کافی برای سایت محلی | Next.js بومی (App Router/SSR/API Routes) پشتیبانی کامل | تابع Serverless حداکثر ۱۰ث (Hobby)، بدون سرور همیشگی، سرور سرد | ✅ انتخاب اصلی Frontend+API |
-| **Supabase** | دو پروژه، 500MB دیتابیس | PostgreSQL کامل + pgBouncer | پس از ۷ روز غیرفعالی، پروژه pause می‌شود (با فعالیت دورهای جلوگیری می‌شود) | ✅ انتخاب اصلی دیتابیس |
-| Netlify | 100GB پهنای باند | اجرای Next.js از طریق آداپتور غیررسمی؛ SSR محدودتر | اجرای Next روی Netlify همیشه با اصطکاک نسخه‌ها همراه بوده است | ⚠️ جایگزین، نه اولویت |
+| **Cloudflare Workers + Hyperdrive** | ورکر ۱۰۰k req/day، R2 ۱۰GB، Hyperdrive | **مسیر اصلی این شاخه** — OpenNext (`@opennextjs/cloudflare`)، دیتابیس همان Supabase از طریق Hyperdrive، تصاویر در R2 | سقف حجم ورکر ۳MB (گزیپ) — این پروژه ~۲.۷MB است ✔؛ سقف CPU در پلن رایگان ~۱۰ms (به نکات §۲.۶) | ✅ استقرار اصلی |
+| **Supabase** | دو پروژه، 500MB دیتابیس | PostgreSQL کامل + pgBouncer | پس از ۷ روز غیرفعالی، پروژه pause می‌شود (با فعالیت دوره‌ای جلوگیری می‌شود) | ✅ دیتابیس (بدون تغییر) |
+| **Vercel** | Hobby: کافی برای سایت محلی | Next.js بومی (App Router/SSR/API Routes) پشتیبانی کامل | تابع Serverless حداکثر ۱۰ث (Hobby)، بدون سرور همیشگی، سرور سرد | ✅ جایگزین بدون تغییر کد |
 | Render | سرویس Web رایگان با خوابیدن | اجرای کامل Node (standalone) | خواب بعد از ۱۵ دقیقه بی‌کاری + ری‌استارت سرد (~30-60s)؛ برای API دستگاه نامطلوب | ⚠️ مناسب حالت کمعمولیت |
 | GitHub Pages | فقط محتوای ایستا | ❌ بدون Backend/دیتابیس | اجرای Next SSR و API ممکن نیست | ❌ به‌تنهایی کافی نیست |
 
-**ترکیب پیشنهادی:** Vercel (Hobby) + Supabase (Free) — هزینه صفر، بدون خوابیدن سرویس (Vercel سرد-شروع کمی دارد ولی برای سایت داده‌ای قابل قبول است؛ کش پیش‌بینی در دیتابیس است و پس از سرِ سرد هم در دسترس می‌ماند).
+**ترکیب پیشنهادی:** Cloudflare Workers + Supabase — پروژه از این شاخه برای Workers آماده شده است (`bun run deploy`). دیتابیس و داده‌های موجود Supabase **بدون هیچ تغییری** باقی می‌مانند.
 
-> اگر در آینده اتصال لحظه‌ای دستگاه حساسیت بالای latency پیدا کرد، گزینه بعدی: VPS ارزان (Hetzner/آروان) با Docker و `bun run start` (خروجی standalone همین پروژه).
+> جایگزین‌ها (Vercel یا VPS با خروجی standalone) همچنان بدون تغییر کد کار می‌کنند — فقط `bun run build` را به‌جای `bun run cf:build` استفاده کنید.
 
-## ۲. استقرار گام‌به‌گام (Vercel + Supabase)
+---
 
-### گام ۱ — دیتابیس Supabase
-1. در [supabase.com](https://supabase.com) پروژه جدید بسازید (نزدیک‌ترین منطقه: فرانکفورت).
-2. از `Project Settings → Database → Connection string → URI` رشته اتصال **Pooler (Transaction, port 6543)** را بگیرید.
-3. رشته را به این شکل تکمیل کنید:
-   ```
-   postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true
-   ```
-   (پارامتر `pgbouncer=true` برای محیط Serverless ضروری است.)
-4. اعمال Migrationها از سیستم خودتان:
+## ۲. استقرار روی Cloudflare Workers (مسیر اصلی)
+
+معماری پس از مهاجرت:
+
+| جزء | پیاده‌سازی |
+| --- | --- |
+| Runtime | Cloudflare Workers (workerd) با OpenNext — `@opennextjs/cloudflare` |
+| دیتابیس | همان PostgreSQL سابیس، از طریق بایندینگ **HYPERDRIVE** (اتصال pool شده) |
+| ORM | Prisma با driver adapter (`@prisma/adapter-pg`)؛ روی workerd از موتور WASM استفاده می‌شود (بدون باینری Rust) |
+| تصاویر گزارش مردمی | **R2** (بایندینگ `R2`، باکت `mahdiabad-report-images`) |
+| کش ISR | **R2** (بایندینگ `NEXT_INC_CACHE_R2_BUCKET`) |
+| رمزها (Secrets) | `ENCRYPTION_KEY`، `IP_HASH_SALT`، `SETUP_SECRET_KEY` (+ اختیاری `OPEN_METEO_API_KEY`) |
+| هش رمز مدیران | PBKDF2-SHA256 با WebCrypto (سازگار با Workers)؛ هش‌های قدیمی Argon2id در اولین ورود به‌طور خودکار ارتقا می‌یابند |
+
+### گام ۰ — پیش‌نیازها
+1. حساب Cloudflare و ورود CLI:
    ```bash
-   DATABASE_URL="<رشته بالا>" bunx prisma migrate deploy --schema prisma/schema.postgres.prisma
-   DATABASE_URL="<رشته بالا>" bun scripts/seed.ts
+   bunx wrangler login
+   ```
+2. رشته اتصال **Pooler (Transaction, port 6543)** سابیس را از `Project Settings → Database → Connection string → URI` بگیرید:
+   ```
+   postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
    ```
 
-### گام ۲ — مخزن GitHub
+### گام ۱ — ساخت منابع (یک‌بار)
 ```bash
-git remote add origin https://github.com/ialiassan/mahdiabad-weather-station.git
-git push -u origin main
+# بایندینگ R2 گزارش‌ها
+bunx wrangler r2 bucket create mahdiabad-report-images
+# کش داخلی OpenNext
+bunx wrangler r2 bucket create mahdiabad-weather-station-opennext-cache
+# Hyperdrive روی دیتابیس موجود سابیس
+bunx wrangler hyperdrive create mahdiabad-db \
+  --connection-string "postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:6543/postgres"
+```
+شناسه (id) برگردانده‌شده از Hyperdrive را در `wrangler.jsonc` به‌جای `00000000-0000-0000-0000-000000000000` قرار دهید — تا آن زمان فقط پیش‌نمایش محلی کار می‌کند.
+
+### گام ۲ — Secretها
+```bash
+bunx wrangler secret put ENCRYPTION_KEY     # ⚠️ همان مقدار قبلی — وگرنه رمز HMAC دستگاه‌های موجود قابل رمزگشایی نیست
+bunx wrangler secret put IP_HASH_SALT
+bunx wrangler secret put SETUP_SECRET_KEY    # پس از ساخت اولین مدیر، حذف یا تغییر دهید
+# اختیاری:
+bunx wrangler secret put OPEN_METEO_API_KEY
 ```
 
-### گام ۳ — Vercel
+### گام ۳ — Build و Deploy
+دستی (از مخزن):
+```bash
+bun install
+bun run deploy    # = PRISMA_TARGET=workers build + wrangler deploy
+```
+یا اتصال Git در داشبورد Cloudflare (**Workers Builds**):
+- Build command: `bun run cf:build`
+- Deploy command: `bunx wrangler deploy`
+
+> اسکریپت `cf:build` خودش Prisma را برای هدف Workers تولید می‌کند (`scripts/build.mjs` — کلاینت «workerd» با موتور WASM). برای Hostهای Node (Vercel/VPS/CI) همان `bun run build` قدیمی بدون تغییر کار می‌کند.
+
+### گام ۴ — راه‌اندازی اولیه
+`https://mahdiabad-weather-station.<account>.workers.dev/admin/setup` → ساخت اولین مدیر کل. (اگر مدیران قبلی روی Supabase موجودند، با همان نام کاربری و رمز قبلی وارد شوند — هش‌ها سازگارند و در اولین ورود به PBKDF2 ارتقا می‌یابند.)
+
+### گام ۵ — پیش‌نمایش محلی (workerd واقعی)
+```bash
+cp .dev.vars.example .dev.vars      # مقادیر واقعی را بگذازید (git-ignored)
+bun run cf:build
+bun run preview                     # wrangler dev روی workerd
+```
+در حالت محلی، Hyperdrive از `localConnectionString` در `wrangler.jsonc` برای اتصال مستقیم به Postgres شما استفاده می‌کند (نام کاربر/رمز/پورت را مطابق instance خودتان تغییر دهید).
+
+### ۲.۶ — نکات پلن رایگان
+- **حجم ورکر:** خروجی این پروژه ~۲.۷MB گزیپ است — زیر سقف ۳MB پلن رایگان ✔ (اندازه‌گیری: `bunx wrangler deploy --dry-run`).
+- **CPU:** ورود مدیر (PBKDF2 با ۶۰۰k تکرار) ممکن است از سقف ~۱۰ms CPU پلن رایگان عبور کند. ورود مدیر نادر است و حساب پس از ۵ خطا قفل می‌شود؛ در صورت نیاز، پلن Workers پردرآمدی ($۵/ماه) این سقف را برمی‌دارد. ورود **اولین‌بار** مدیرانی که هش قدیمی Argon2id دارند سنگین‌تر است و پس از همان ورود به PBKDF2 ارتقا می‌یابد.
+- Hyperdrive و R2 روی پلن رایگان در دسترس‌اند.
+- ارسال داده ایستگاه: هیچ تغییری لازم نیست — دامنه `workers.dev` HTTPS دارد و همان API `/api/v1/device/readings` با HMAC کار می‌کند.
+
+### ۲.۷ — دیتابیس و Migrationها
+- دیتابیس و داده‌های موجود **دست‌نخورده** می‌مانند — هیچ مهاجرت داده‌ای لازم نیست.
+- برای اعمال Migrationهای جدید روی Supabase:
+  ```bash
+  DATABASE_URL="<رشته Pooler>" bunx prisma migrate deploy --schema prisma/schema.postgres.prisma
+  ```
+
+---
+
+## ۳. استقرار روی Vercel + Supabase (جایگزین، بدون تغییر کد)
+
 1. در [vercel.com](https://vercel.com) پروژه جدید ← Import Git Repository ← مخزن پروژه.
-2. Environment Variables (برای Production و Preview):
-   | متغیر | مقدار |
-   | --- | --- |
-   | `DATABASE_URL` | رشته Supabase (pooler) |
-   | `ENCRYPTION_KEY` | رشته تصادفی ≥۳۲ نویسه — **حتماً همان مقداری که موقع ساخت رمز دستگاه استفاده می‌شود** |
-   | `IP_HASH_SALT` | رشته تصادفی |
-   | `SETUP_SECRET_KEY` | رشته تصادفی (پس از ساخت اولین مدیر حذفش کنید) |
-   | `OPEN_METEO_API_KEY` | (اختیاری) کلید رایگان Open-Meteo — در میزبان اشتراکی جلوی خطای 429 «Daily API request limit exceeded» را می‌گیرد |
-3. Deploy. Build command و خروجی به‌صورت پیش‌فرض (`next build`) تشخیص داده می‌شود.
-4. پس از Deploy: به `https://<your-app>.vercel.app/admin/setup` بروید و اولین مدیر کل را بسازید.
-5. دامنه اختصاصی (اختیاری): Settings → Domains.
+2. Environment Variables (برای Production و Preview): `DATABASE_URL` (رشته Supabase pooler)، `ENCRYPTION_KEY`، `IP_HASH_SALT`، `SETUP_SECRET_KEY` (+ اختیاری `OPEN_METEO_API_KEY`).
+3. Deploy — Build command پیش‌فرض (`next build`) کافی است.
+4. پس از Deploy: `/admin/setup` → ساخت اولین مدیر کل.
 
-### گام ۴ — تنظیمات پس از استقرار
-1. در پنل ← تنظیمات: **مختصات دقیق روستا** را وارد و تأیید کنید (مقدار پیش‌فرض تقریبی است).
-2. در پنل ← داده‌های هواشناسی: رمز HMAC دستگاه را بگیرید و در Pico قرار دهید.
-3. در پنل ← مناطق اطراف: مناطق و مختصات را بازبینی کنید.
-4. کلید API لازم برای مصرف‌کننده‌ها را در بخش کلیدها بسازید.
-
-## ۳. نکات عملیاتی
+## ۴. نکات عملیاتی
 
 - **CORS:** پیش‌فرض same-origin است؛ اگر دامنه جدا برای مصرف API خواستید، در `next.config.ts` هدرهای CORS را برای مبدأهای مجاز اضافه کنید.
 - **Rate Limit حافظه‌ای:** در محیط Serverless هر نمونه پنجره خود را دارد (محافظت واقعی‌تر برای کلیدها از سقف‌های دیتابیسی requestCount پیگیری می‌شود). برای سقف‌های سفت‌وسخت، ماژول `src/lib/api/rate-limit.ts` را با Upstash Redis جایگزین کنید (رابط تابع ثابت است).
@@ -68,15 +118,15 @@ git push -u origin main
   DELETE FROM AdminSession  WHERE expiresAt < now();
   DELETE FROM CacheEntry    WHERE expiresAt < now();
   ```
-- **مانیتورینگ ساده:** داشبورد پنل (خطاهای اخیر + وضعیت پیش‌بینی + آخرین ارتباط دستگاه) هر ۶۰ ثانیه رفرش می‌شود؛ برای هشدار فعال، در آینده Cron Job اضافه کنید.
+- **مانیتورینگ ساده:** داشبورد پنل (خطاهای اخیر + وضعیت پیش‌بینی + آخرین ارتباط دستگاه) هر ۶۰ ثانیه رفرش می‌شود؛ برای هشدار فعال، Cron Job اضافه کنید.
 
-## ۴. اجرای مستقل (VPS/Docker)
+## ۵. اجرای مستقل (VPS/Docker)
 
 ```bash
 bun install
-bun run build            # خروجی standalone در .next/standalone
+bun run build            # خروجی standalone در .next/standalone (هدف Node)
 DATABASE_URL=... ENCRYPTION_KEY=... NODE_ENV=production \
-  bun .next/standalone/server.js    # یا: npm run start
+  bun .next/standalone/server.js
 ```
 
 پشت Nginx/Caddy با HTTPS قرار دهید؛ `X-Forwarded-For` را از پروکسی پاس دهید تا Rate Limit بر اساس IP درست کار کند.

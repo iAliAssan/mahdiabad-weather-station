@@ -4,23 +4,24 @@
  * Residents submit short local weather observations (optionally with
  * a photo). Every submission starts as `pending` and only becomes
  * public after an administrator approves it. Uses the existing
- * GallerySubmission/GalleryImage tables (structure was reserved in
- * the original schema for exactly this purpose).
+ * GallerySubmission/GalleryImage tables.
  *
- * Security: images are re-encoded with sharp (EXIF stripped, pixel
- * limits enforced, random stored names) and are only ever served
- * through the API route for APPROVED submissions.
+ * Storage: Cloudflare R2 (binding R2). Files are validated by magic
+ * bytes (JPEG/PNG/WebP only — no SVG or active content), size-capped,
+ * stored under a random name that matches a strict pattern (no path
+ * traversal), and served ONLY through the API route for APPROVED
+ * submissions. For JPEG uploads the APPn/COM metadata segments are
+ * stripped in pure JS (removes EXIF incl. GPS coordinates — same
+ * privacy promise as the previous sharp re-encode). Note: without
+ * pixel re-encoding on Workers, photos captured with an EXIF
+ * orientation flag may appear rotated; the flag is removed together
+ * with EXIF.
  */
-import { randomBytes } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
-import sharp from "sharp";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { db } from "@/lib/db";
 
-const UPLOAD_DIR = path.join(process.cwd(), "uploads", "reports");
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB upload limit
-const MAX_IMAGE_WIDTH = 1280;
-const STORED_NAME_RE = /^rep_[a-f0-9]{24}\.jpg$/;
+const STORED_NAME_RE = /^rep_[a-f0-9]{24}\.(jpg|png|webp)$/;
 
 export const REPORT_LIMITS = {
   nameMin: 2,
@@ -32,68 +33,187 @@ export const REPORT_LIMITS = {
 
 /** Strip control characters and trim — safe plain text for React. */
 export function sanitizeText(input: string): string {
-   
   return input.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
 }
 
-/**
- * Validate + re-encode an uploaded image buffer. Returns the stored
- * file name and byte size, or throws on invalid input. Re-encoding
- * with sharp also neutralizes any malicious payload in the file.
- */
-export async function storeReportImage(
-  buf: Buffer,
-  declaredMime: string
-): Promise<{ storedFileName: string; fileSize: number }> {
-  if (buf.byteLength === 0) throw new Error("empty file");
-  if (buf.byteLength > MAX_IMAGE_BYTES) throw new Error("file too large");
+// ---------------------------------------------------------------------------
+// Image storage on Cloudflare R2
+// ---------------------------------------------------------------------------
 
-  const allowedMimes = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowedMimes.includes(declaredMime)) throw new Error("unsupported type");
-
-  let meta;
-  try {
-    meta = await sharp(buf).metadata();
-  } catch {
-    throw new Error("not a valid image");
-  }
-  if (!meta.format || !["jpeg", "png", "webp"].includes(meta.format)) {
-    throw new Error("not a valid image");
-  }
-  if (!meta.width || !meta.height || meta.width < 16 || meta.height < 16) {
-    throw new Error("image dimensions too small");
-  }
-
-  await mkdir(UPLOAD_DIR, { recursive: true });
-  const storedFileName = `rep_${randomBytes(12).toString("hex")}.jpg`;
-  const outBuf = await sharp(buf)
-    .rotate() // respect EXIF orientation before stripping metadata
-    .resize({ width: MAX_IMAGE_WIDTH, withoutEnlargement: true })
-    .jpeg({ quality: 82, mozjpeg: true })
-    .toBuffer();
-
-  await writeFile(path.join(UPLOAD_DIR, storedFileName), outBuf);
-  return { storedFileName, fileSize: outBuf.byteLength };
+interface R2BucketLike {
+  put(key: string, value: ArrayBuffer | Uint8Array, options?: { httpMetadata?: Record<string, string> }): Promise<unknown>;
+  get(key: string): Promise<R2ObjectBodyLike | null>;
+  delete(key: string): Promise<void>;
 }
 
-/** Read a stored image (name validated against the strict pattern). */
+interface R2ObjectBodyLike {
+  // R2's R2ObjectBody exposes `arrayBuffer()` (its `body` is a
+  // ReadableStream — NOT an ArrayBuffer).
+  arrayBuffer(): Promise<ArrayBuffer>;
+  httpMetadata?: Record<string, string>;
+}
+
+/** Cloudflare context for the current request (throws in plain Node). */
+function requireR2Bucket(): R2BucketLike {
+  let ctx: { env?: { R2?: R2BucketLike } } | null;
+  try {
+    ctx = getCloudflareContext() as { env?: { R2?: R2BucketLike } } | null;
+  } catch {
+    throw new Error(
+      "R2 bucket is only available inside the Cloudflare Worker (wrangler dev / production). Run local previews with `bun run preview`. See docs/DEPLOYMENT.md — Cloudflare section."
+    );
+  }
+  const bucket = ctx?.env?.R2;
+  if (!bucket) {
+    throw new Error(
+      "R2 bucket binding (R2) is not configured. See docs/DEPLOYMENT.md — Cloudflare section."
+    );
+  }
+  return bucket;
+}
+
+function randomHex(len: number): string {
+  const bytes = new Uint8Array(len / 2);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (const b of bytes) out += b.toString(16).padStart(2, "0");
+  return out;
+}
+
+interface SniffedType {
+  mime: "image/jpeg" | "image/png" | "image/webp";
+  ext: "jpg" | "png" | "webp";
+}
+
+/** Detect the real image type from magic bytes (never trust the header). */
+function sniffImage(buf: Uint8Array): SniffedType | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { mime: "image/jpeg", ext: "jpg" };
+  }
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) {
+    return { mime: "image/png", ext: "png" };
+  }
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 && // "RIFF"
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50 // "WEBP"
+  ) {
+    return { mime: "image/webp", ext: "webp" };
+  }
+  return null;
+}
+
+const ALLOWED_MIMES: SniffedType["mime"][] = ["image/jpeg", "image/png", "image/webp"];
+
+/**
+ * Remove metadata segments from a JPEG (APPn + COM markers) so EXIF —
+ * including GPS coordinates — is not stored or served. Pure JS, no
+ * re-encoding: entropy-coded pixel data is copied untouched.
+ */
+function stripJpegMetadata(buf: Uint8Array): Uint8Array {
+  try {
+    if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return buf;
+    const segments: Uint8Array[] = [buf.subarray(0, 2)]; // SOI
+    let i = 2;
+    while (i + 4 <= buf.length) {
+      if (buf[i] !== 0xff) return buf; // desync — bail out, keep original
+      const marker = buf[i + 1];
+      if (marker === 0xd9 || marker === 0xda) break; // EOI | SOS
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+        i += 2; // standalone markers
+        continue;
+      }
+      const len = (buf[i + 2] << 8) | buf[i + 3];
+      if (len < 2 || i + 2 + len > buf.length) return buf;
+      const isMeta =
+        marker === 0xfe || (marker >= 0xe0 && marker <= 0xef); // COM | APPn
+      if (!isMeta) segments.push(buf.subarray(i, i + 2 + len));
+      i += 2 + len;
+    }
+    if (i + 1 >= buf.length || buf[i] !== 0xff) return buf;
+    const marker = buf[i + 1];
+    if (marker !== 0xda) return buf; // expected SOS
+    // Copy from SOS to the end (scan data + EOI).
+    segments.push(buf.subarray(i));
+    const total = segments.reduce((n, s) => n + s.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const s of segments) {
+      out.set(s, off);
+      off += s.length;
+    }
+    return out;
+  } catch {
+    return buf;
+  }
+}
+
+/**
+ * Validate + store an uploaded image in R2. Returns the stored object
+ * name and byte size, or throws on invalid input. Validation is purely
+ * magic-byte based (declared MIME must match) and metadata is stripped
+ * from JPEGs.
+ */
+export async function storeReportImage(
+  buf: Buffer | Uint8Array,
+  declaredMime: string
+): Promise<{ storedFileName: string; fileSize: number; mimeType: string }> {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  if (bytes.byteLength === 0) throw new Error("empty file");
+  if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("file too large");
+  if (!ALLOWED_MIMES.includes(declaredMime as SniffedType["mime"])) {
+    throw new Error("unsupported type");
+  }
+
+  const sniffed = sniffImage(bytes);
+  if (!sniffed || sniffed.mime !== declaredMime) throw new Error("not a valid image");
+
+  const payload = sniffed.ext === "jpg" ? stripJpegMetadata(bytes) : bytes;
+
+  const storedFileName = `rep_${randomHex(24)}.${sniffed.ext}`;
+  const bucket = requireR2Bucket();
+  await bucket.put(storedFileName, payload, {
+    httpMetadata: { "content-type": sniffed.mime },
+  });
+  return {
+    storedFileName,
+    fileSize: payload.byteLength,
+    mimeType: sniffed.mime,
+  };
+}
+
+/** Read a stored image from R2 (name validated against the strict pattern). */
 export async function readReportImage(
-  storedFileName: string
-): Promise<{ buf: Buffer; mime: string } | null> {
+  storedFileName: string,
+  expectedMime?: string | null
+): Promise<{ buf: Uint8Array; mime: string } | null> {
   if (!STORED_NAME_RE.test(storedFileName)) return null;
   try {
-    const buf = await readFile(path.join(UPLOAD_DIR, storedFileName));
-    return { buf, mime: "image/jpeg" };
+    const bucket = requireR2Bucket();
+    const obj = await bucket.get(storedFileName);
+    if (!obj) return null;
+    const bytes = new Uint8Array(await obj.arrayBuffer());
+    const sniffed = sniffImage(bytes);
+    const mime =
+      (expectedMime && ALLOWED_MIMES.includes(expectedMime as SniffedType["mime"])
+        ? expectedMime
+        : null) ?? sniffed?.mime ?? "application/octet-stream";
+    return { buf: bytes, mime };
   } catch {
     return null;
   }
 }
 
-/** Delete a stored image file if it exists (best-effort). */
+/** Delete a stored image object if it exists (best-effort). */
 export async function deleteReportImage(storedFileName: string | null): Promise<void> {
   if (!storedFileName || !STORED_NAME_RE.test(storedFileName)) return;
   try {
-    await unlink(path.join(UPLOAD_DIR, storedFileName));
+    const bucket = requireR2Bucket();
+    await bucket.delete(storedFileName);
   } catch {
     // already gone — fine
   }
@@ -130,7 +250,7 @@ export async function createReport(
       originalFileName: "report.jpg",
       storedFileName: stored.storedFileName,
       fileSize: stored.fileSize,
-      mimeType: "image/jpeg",
+      mimeType: stored.mimeType,
     };
   }
 
