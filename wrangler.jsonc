@@ -1,6 +1,11 @@
 {
   // Cloudflare Workers configuration for the OpenNext (Next.js) adapter.
   // Docs: https://opennext.js.org/cloudflare — Persian setup guide: docs/DEPLOYMENT.md (§ Cloudflare Workers)
+  //
+  // FREE TIER ONLY — no R2 and no other paid Cloudflare services are used.
+  // Community reports are text-only (image upload temporarily disabled);
+  // the ISR incremental cache runs as a no-op because every route in this
+  // app is dynamic (no ISR/revalidate usage).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mahdiabad-weather-station",
   "main": ".open-next/worker.js",
@@ -24,25 +29,10 @@
     }
   ],
 
-  "r2_buckets": [
-    // Community report images (src/lib/services/reports.ts reads binding "R2").
-    // Create it once: `bunx wrangler r2 bucket create mahdiabad-report-images`
-    {
-      "binding": "R2",
-      "bucket_name": "mahdiabad-report-images"
-    },
-    // OpenNext incremental cache (ISR cache entries).
-    // Create it once: `bunx wrangler r2 bucket create mahdiabad-weather-station-opennext-cache`
-    {
-      "binding": "NEXT_INC_CACHE_R2_BUCKET",
-      "bucket_name": "mahdiabad-weather-station-opennext-cache"
-    }
-  ],
-
   // Pooled access to the existing Supabase PostgreSQL database.
   // The id MUST be replaced with the id of YOUR Hyperdrive:
-  //   `bunx wrangler hyperdrive create mahdiabad-db \
-  //      --connection-string "postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:6543/postgres"`
+  //   bunx wrangler hyperdrive create mahdiabad-db \
+  //      --connection-string "postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:6543/postgres"
   // Until then, only local preview works (localConnectionString below —
   // the Postgres used by `wrangler dev`; never used in production).
   "hyperdrive": [

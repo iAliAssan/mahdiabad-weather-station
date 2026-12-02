@@ -264,8 +264,7 @@
 
 - `GET /api/site/charts?range=24h|7d|30d` — سری نمودار (Rate Limit بر اساس IP)
 - `GET /api/site/history?from=..&to=..&page=..&pageSize=..&order=..` — داده صفحه تاریخچه
-- `POST /api/site/reports` — ارسال گزارش هوای مردم (multipart: `name`، `description`، `photo?`، `website` هانی‌پات). Rate Limit: ۳ ارسال در ساعت برای هر IP. همه ارسال‌ها ابتدا `pending` هستند.
-- `GET /api/site/report-image/[storedFileName]` — تصویر گزارش؛ فقط ارسال‌های `approved` عمومی‌اند (برای مدیر با مجوز `gallery.moderate` همه وضعیت‌ها).
+- `POST /api/site/reports` — ارسال گزارش هوای مردم (multipart: `name`، `description`، `website` هانی‌پات). **ارسال عکس موقتاً غیرفعال است** — فیلد `photo` با پیام خطای فارسی رد می‌شود. Rate Limit: ۳ ارسال در ساعت برای هر IP. همه ارسال‌ها ابتدا `pending` هستند.
 
 این اندپوینت‌ها همان داده عمومی را برمی‌گردانند و برای مصرف بیرونی پشتیبانی نمی‌شوند؛ برای مصرف بیرونی از `/api/v1` با کلید استفاده کنید.
 

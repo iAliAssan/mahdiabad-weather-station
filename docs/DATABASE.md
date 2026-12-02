@@ -66,7 +66,7 @@
 `level` (info/warn/error)، `category` (system/auth/device/api/admin/open-meteo)، `message`، `details` (JSON رشته‌ای، بدون مقدار حساس)، `adminId?`. ایندکس‌های `createdAt`، `(category, createdAt)`، `(level, createdAt)`.
 
 ### ۱۴) `GallerySubmission` — گزارش‌های هوای مردم (فعال)
-`submitterName`، `contactInfo?`، `description?`، `originalFileName`، `storedFileName`، `fileSize`، `mimeType`، `status` (pending/approved/rejected)، `reviewedById/At`، `reviewNote`. هر ارسال ابتدا `pending` است و تنها پس از تأیید مدیر عمومی می‌شود. تصاویر در **Cloudflare R2** ذخیره می‌شوند (اعتبارسنجی magic-byte، حذف segmentهای EXIF/GPS در JPEG با pure-JS، سقف ۴MB) و فقط از طریق `/api/site/report-image/[name]` و تنها برای ارسال‌های تأییدشده سرو می‌شوند.
+`submitterName`، `contactInfo?`، `description?`، `originalFileName`، `storedFileName`، `fileSize`، `mimeType`، `status` (pending/approved/rejected)، `reviewedById/At`، `reviewNote`. هر ارسال ابتدا `pending` است و تنها پس از تأیید مدیر عمومی می‌شود. ارسال عکس **موقتاً غیرفعال** است (R2 حذف شد — استقرار فقط با سرویس‌های رایگان)؛ گزارش‌ها فقط متنی هستند. ستون‌های تصویر و رکوردهای موجود در دیتابیس دست‌نخورده باقی مانده‌اند تا در آینده بدون مهاجرت schema دوباره فعال شوند.
 
 ### ۱۵) `GalleryImage` — تصاویر تأییدشده (آینده)
 `submissionId` (یکتا، nullable)، `title`، `fileName`، `width/height`، `capturedAt`، `sortOrder`، `isActive`، `publishedAt`.

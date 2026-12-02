@@ -212,14 +212,14 @@ bun test                 # ۴۲ تست واحد
 
 ## استقرار
 
-ترکیب اصلی این شاخه: **Cloudflare Workers + Supabase** — با OpenNext روی workerd، دیتابیس موجود از طریق Hyperdrive و تصاویر گزارش‌ها در R2:
+ترکیب اصلی این شاخه: **Cloudflare Workers + Supabase** — با OpenNext روی workerd و دیتابیس موجود از طریق Hyperdrive؛ **بدون R2 و فقط با سرویس‌های رایگان Cloudflare**. ارسال عکس در گزارش‌های مردمی موقتاً غیرفعال است (گزارش‌ها متنی هستند).
 
 ```bash
 bun install
 bun run deploy     # = build هدف Workers + wrangler deploy
 ```
 
-مراحل کامل (ساخت باکت‌های R2 و Hyperdrive، Secretها، پیش‌نمایش محلی با `bun run preview` و نکات پلن رایگان): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+مراحل کامل (ساخت Hyperdrive، Secretها، پیش‌نمایش محلی با `bun run preview` و نکات پلن رایگان): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 جایگزین بدون تغییر کد: **Vercel + Supabase**
 

@@ -4,7 +4,7 @@
 
 | سرویس | پلن رایگان | سازگاری با معماری | محدودیت‌ها | نتیجه |
 | --- | --- | --- | --- | --- |
-| **Cloudflare Workers + Hyperdrive** | ورکر ۱۰۰k req/day، R2 ۱۰GB، Hyperdrive | **مسیر اصلی این شاخه** — OpenNext (`@opennextjs/cloudflare`)، دیتابیس همان Supabase از طریق Hyperdrive، تصاویر در R2 | سقف حجم ورکر ۳MB (گزیپ) — این پروژه ~۲.۷MB است ✔؛ سقف CPU در پلن رایگان ~۱۰ms (به نکات §۲.۶) | ✅ استقرار اصلی |
+| **Cloudflare Workers + Hyperdrive** | ورکر ۱۰۰k req/day، Hyperdrive | **مسیر اصلی این شاخه** — OpenNext (`@opennextjs/cloudflare`)، دیتابیس همان Supabase از طریق Hyperdrive؛ **بدون R2 و فقط با سرویس‌های رایگان** | سقف حجم ورکر ۳MB (گزیپ) — این پروژه ~۲.۷MB است ✔؛ سقف CPU در پلن رایگان ~۱۰ms (به نکات §۲.۶) | ✅ استقرار اصلی |
 | **Supabase** | دو پروژه، 500MB دیتابیس | PostgreSQL کامل + pgBouncer | پس از ۷ روز غیرفعالی، پروژه pause می‌شود (با فعالیت دوره‌ای جلوگیری می‌شود) | ✅ دیتابیس (بدون تغییر) |
 | **Vercel** | Hobby: کافی برای سایت محلی | Next.js بومی (App Router/SSR/API Routes) پشتیبانی کامل | تابع Serverless حداکثر ۱۰ث (Hobby)، بدون سرور همیشگی، سرور سرد | ✅ جایگزین بدون تغییر کد |
 | Render | سرویس Web رایگان با خوابیدن | اجرای کامل Node (standalone) | خواب بعد از ۱۵ دقیقه بی‌کاری + ری‌استارت سرد (~30-60s)؛ برای API دستگاه نامطلوب | ⚠️ مناسب حالت کمعمولیت |
@@ -25,8 +25,7 @@
 | Runtime | Cloudflare Workers (workerd) با OpenNext — `@opennextjs/cloudflare` |
 | دیتابیس | همان PostgreSQL سابیس، از طریق بایندینگ **HYPERDRIVE** (اتصال pool شده) |
 | ORM | Prisma با driver adapter (`@prisma/adapter-pg`)؛ روی workerd از موتور WASM استفاده می‌شود (بدون باینری Rust) |
-| تصاویر گزارش مردمی | **R2** (بایندینگ `R2`، باکت `mahdiabad-report-images`) |
-| کش ISR | **R2** (بایندینگ `NEXT_INC_CACHE_R2_BUCKET`) |
+| گزارش‌های مردمی | فقط متنی — ارسال عکس موقتاً غیرفعال است (R2 حذف شد؛ جداول دیتابیس و رکوردهای موجود دست‌نخورده مانده‌اند) |
 | رمزها (Secrets) | `ENCRYPTION_KEY`، `IP_HASH_SALT`، `SETUP_SECRET_KEY` (+ اختیاری `OPEN_METEO_API_KEY`) |
 | هش رمز مدیران | PBKDF2-SHA256 با WebCrypto (سازگار با Workers)؛ هش‌های قدیمی Argon2id در اولین ورود به‌طور خودکار ارتقا می‌یابند |
 
@@ -42,14 +41,11 @@
 
 ### گام ۱ — ساخت منابع (یک‌بار)
 ```bash
-# بایندینگ R2 گزارش‌ها
-bunx wrangler r2 bucket create mahdiabad-report-images
-# کش داخلی OpenNext
-bunx wrangler r2 bucket create mahdiabad-weather-station-opennext-cache
 # Hyperdrive روی دیتابیس موجود سابیس
 bunx wrangler hyperdrive create mahdiabad-db \
   --connection-string "postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:6543/postgres"
 ```
+> ⚠️ نیازی به ساخت باکت R2 نیست — هیچ بایندینگ و سرویس R2 در این پروژه استفاده نمی‌شود (استقرار فقط با سرویس‌های رایگان).
 شناسه (id) برگردانده‌شده از Hyperdrive را در `wrangler.jsonc` به‌جای `00000000-0000-0000-0000-000000000000` قرار دهید — تا آن زمان فقط پیش‌نمایش محلی کار می‌کند.
 
 ### گام ۲ — Secretها
@@ -87,7 +83,7 @@ bun run preview                     # wrangler dev روی workerd
 ### ۲.۶ — نکات پلن رایگان
 - **حجم ورکر:** خروجی این پروژه ~۲.۷MB گزیپ است — زیر سقف ۳MB پلن رایگان ✔ (اندازه‌گیری: `bunx wrangler deploy --dry-run`).
 - **CPU:** ورود مدیر (PBKDF2 با ۶۰۰k تکرار) ممکن است از سقف ~۱۰ms CPU پلن رایگان عبور کند. ورود مدیر نادر است و حساب پس از ۵ خطا قفل می‌شود؛ در صورت نیاز، پلن Workers پردرآمدی ($۵/ماه) این سقف را برمی‌دارد. ورود **اولین‌بار** مدیرانی که هش قدیمی Argon2id دارند سنگین‌تر است و پس از همان ورود به PBKDF2 ارتقا می‌یابد.
-- Hyperdrive و R2 روی پلن رایگان در دسترس‌اند.
+- Hyperdrive روی پلن رایگان در دسترس است؛ R2 و هر سرویس پولی Cloudflare در این پروژه استفاده نمی‌شود.
 - ارسال داده ایستگاه: هیچ تغییری لازم نیست — دامنه `workers.dev` HTTPS دارد و همان API `/api/v1/device/readings` با HMAC کار می‌کند.
 
 ### ۲.۷ — دیتابیس و Migrationها
