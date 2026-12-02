@@ -35,6 +35,8 @@ export default async function GuardedAdminLayout({
       nav={[
         { href: "/admin", label: "داشبورد", permission: null },
         { href: "/admin/readings", label: "داده‌های هواشناسی", permission: ADMIN_PERMISSIONS.WEATHER_VIEW },
+        { href: "/admin/alerts", label: "هشدارها", permission: ADMIN_PERMISSIONS.ALERTS_MANAGE },
+        { href: "/admin/reports", label: "گزارش‌های مردم", permission: ADMIN_PERMISSIONS.GALLERY_MODERATE },
         { href: "/admin/locations", label: "مناطق اطراف", permission: ADMIN_PERMISSIONS.LOCATIONS_MANAGE },
         { href: "/admin/settings", label: "تنظیمات سایت", permission: ADMIN_PERMISSIONS.SETTINGS_MANAGE },
         { href: "/admin/appearance", label: "ظاهر سایت", permission: ADMIN_PERMISSIONS.APPEARANCE_MANAGE },

@@ -19,7 +19,8 @@ const ADMIN_PERMS: { key: string; name: string; description: string; sortOrder: 
   { key: "admins.manage", name: "مدیریت مدیران", description: "افزودن/ویرایش مدیران و نقش‌ها (فقط مدیر کل)", sortOrder: 7 },
   { key: "apikeys.manage", name: "مدیریت کلیدهای API", description: "ساخت و مدیریت کلیدهای API", sortOrder: 8 },
   { key: "logs.view", name: "مشاهده گزارش‌ها", description: "مشاهده گزارش خطاها و رویدادها", sortOrder: 9 },
-  { key: "gallery.moderate", name: "بررسی گالری", description: "تأیید یا رد تصاویر ارسالی (آینده)", sortOrder: 10 },
+  { key: "gallery.moderate", name: "بررسی گزارش‌های مردم", description: "تأیید یا رد مشاهدات آب‌وهوایی ارسالی اهالی", sortOrder: 10 },
+  { key: "alerts.manage", name: "مدیریت هشدارها", description: "تنظیم آستانه‌ها و بررسی هشدارهای آب‌وهوایی", sortOrder: 11 },
 ];
 
 const API_PERMS: { key: string; name: string; description: string; sortOrder: number }[] = [
@@ -48,6 +49,7 @@ const ROLE_PERMS: Record<string, string[]> = {
     "apikeys.manage",
     "logs.view",
     "gallery.moderate",
+    "alerts.manage",
   ],
   operator: ["dashboard.view", "weather.view", "logs.view"],
 };
@@ -68,11 +70,11 @@ const SETTINGS: Record<string, string> = {
   siteContact: "",
   footerText: "ساخته‌شده برای اهالی مهدی‌آباد",
   stationDeviceId: "mahdiabad-station-01",
-  // تخمینی (حاشیه بندرعباس) — نیازمند تأیید مختصات دقیق روستا از پنل مدیریت
-  stationLatitude: "27.1832",
-  stationLongitude: "56.2665",
+  // مختصات دقیق روستای مهدی‌آباد — تأییدشده
+  stationLatitude: "27.560109",
+  stationLongitude: "55.445915",
   stationTimezone: "Asia/Tehran",
-  coordsConfirmed: "false",
+  coordsConfirmed: "true",
   onlineThresholdMinutes: "15",
   forecastCacheTtlMinutes: "45",
   forecastDays: "7",

@@ -69,3 +69,26 @@ describe("Jalali conversion", () => {
     expect(parts.minute).toBe(30);
   });
 });
+
+describe("Open-Meteo local wall-clock helpers", () => {
+  test("formatLocalTimeOnly formats local time directly (no tz re-conversion)", async () => {
+    const { formatLocalTimeOnly } = await import("@/lib/i18n/jalali");
+    // 06:17 local Tehran must stay ۰۶:۱۷ — the old double-offset bug
+    // turned it into 09:47.
+    expect(formatLocalTimeOnly("2026-12-02T06:17")).toBe("۰۶:۱۷");
+    expect(formatLocalTimeOnly("2026-12-02T16:50")).toBe("۱۶:۵۰");
+    expect(formatLocalTimeOnly(null)).toBeNull();
+    expect(formatLocalTimeOnly("garbage")).toBeNull();
+  });
+
+  test("localTimeToUtc converts Tehran wall-clock to the right instant", async () => {
+    const { localTimeToUtc } = await import("@/lib/i18n/jalali");
+    // Tehran is UTC+03:30 in December (no DST since 2022).
+    const utc = localTimeToUtc("2026-12-02T06:17", "Asia/Tehran");
+    expect(utc).not.toBeNull();
+    expect(utc!.toISOString()).toBe("2026-12-02T02:47:00.000Z");
+    // Round-trip back through formatTimeOnly must yield the same clock time.
+    const { formatTimeOnly } = await import("@/lib/i18n/jalali");
+    expect(formatTimeOnly(utc!, "Asia/Tehran")).toBe("۰۶:۱۷");
+  });
+});

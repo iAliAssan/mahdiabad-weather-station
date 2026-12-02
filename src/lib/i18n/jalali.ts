@@ -252,6 +252,44 @@ export function formatTimeOnly(date: Date, timeZone = "Asia/Tehran"): string {
   return fa(`${pad2(j.hour)}:${pad2(j.minute)}`);
 }
 
+/**
+ * Format an Open-Meteo LOCAL wall-clock time string (e.g.
+ * "2026-12-02T06:17" — already in the station timezone) directly,
+ * WITHOUT any Date parsing or timezone conversion. Re-parsing such a
+ * string with `new Date()` and then converting to Asia/Tehran would
+ * apply the UTC offset twice (the 09:47 / 20:20 bug).
+ */
+export function formatLocalTimeOnly(localIso: string | null | undefined): string | null {
+  if (!localIso) return null;
+  const m = /T(\d{2}):(\d{2})/.exec(localIso);
+  if (!m) return null;
+  return fa(`${m[1]}:${m[2]}`);
+}
+
+/**
+ * Convert a LOCAL wall-clock string ("2026-12-02T06:17" in
+ * `timeZone`) into the corresponding UTC Date. Use this whenever an
+ * Open-Meteo local time string must be compared with real timestamps.
+ */
+export function localTimeToUtc(
+  localIso: string,
+  timeZone = "Asia/Tehran"
+): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(localIso);
+  if (!m) return null;
+  const naive = Date.UTC(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]),
+    Number(m[5]),
+    0,
+    0
+  );
+  const offset = tzOffsetMs(new Date(naive), timeZone);
+  return new Date(naive - offset);
+}
+
 /** Parse a Jalali date (jy, jm, jd) at a wall-clock time in the given timezone to a UTC Date. */
 export function jalaliToUtcDate(
   jy: number,

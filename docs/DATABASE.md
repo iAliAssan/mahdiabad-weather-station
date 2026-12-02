@@ -8,7 +8,7 @@
 - **مقیاس زمان:** همه زمان‌ها UTC ذخیره و در نمایش به منطقه زمانی تنظیم‌شده (پیش‌فرض `Asia/Tehran`) تبدیل می‌شوند.
 - چون SQLite از `enum/Json/Decimal` پشتیبانی نمی‌کند، مقادیر شمارشی به‌صورت `String` با اعتبارسنجی Zod در کد و مقادیر اندازه‌گیری به‌صورت `Float` ذخیره می‌شوند — این انتخاب، اسکیما را بین دو PROVIDER یکسان نگه می‌دارد.
 
-## ۲. جداول (۱۷ جدول)
+## ۲. جداول (۱۸ جدول)
 
 ### ۱) `WeatherReading` — خوانش‌های ایستگاه
 | فیلد | نوع | توضیح |
@@ -64,8 +64,8 @@
 ### ۱۳) `SystemLog` — گزارش سیستم
 `level` (info/warn/error)، `category` (system/auth/device/api/admin/open-meteo)، `message`، `details` (JSON رشته‌ای، بدون مقدار حساس)، `adminId?`. ایندکس‌های `createdAt`، `(category, createdAt)`، `(level, createdAt)`.
 
-### ۱۴) `GallerySubmission` — ارسال‌های گالری (آینده)
-`submitterName`، `contactInfo?`، `description?`، `originalFileName`، `storedFileName`، `fileSize`، `mimeType`، `status` (pending/approved/rejected)، `reviewedById/At`، `reviewNote`.
+### ۱۴) `GallerySubmission` — گزارش‌های هوای مردم (فعال)
+`submitterName`، `contactInfo?`، `description?`، `originalFileName`، `storedFileName`، `fileSize`، `mimeType`، `status` (pending/approved/rejected)، `reviewedById/At`، `reviewNote`. هر ارسال ابتدا `pending` است و تنها پس از تأیید مدیر عمومی می‌شود. تصاویر با sharp بازرمزگذاری می‌شوند (حذف EXIF، حداکثر عرض ۱۲۸۰) و فقط از طریق `/api/site/report-image/[name]` و تنها برای ارسال‌های تأییدشده سرو می‌شوند.
 
 ### ۱۵) `GalleryImage` — تصاویر تأییدشده (آینده)
 `submissionId` (یکتا، nullable)، `title`، `fileName`، `width/height`، `capturedAt`، `sortOrder`، `isActive`، `publishedAt`.
@@ -75,6 +75,9 @@
 
 ### ۱۷) `CacheEntry` — کش عمومی
 `key` (PK)، `value` (JSON رشته‌ای)، `expiresAt`. کاربردها: پاسخ Open-Meteo (`open-meteo:<locationKey>`) و Nonce‌های یک‌بارمصرف دستگاه (`nonce:<deviceId>:<nonce>`).
+
+### ۱۸) `WeatherAlert` — هشدارهای هوشمند آب‌وهوا
+`category` (heat/cold/rain/wind/swing)، `basis` (measured/forecast)، `severity` (high/medium)، `message`، `dedupeKey` (یکتا؛ یک ردیف در روز برای هر دسته/مبنا)، `validFrom/validUntil`، `isActive`. هشدارها فقط از داده تازه ایستگاه یا پیش‌بینی معتبر ساخته می‌شوند و با پایان `validUntil` خودبه‌خود منقضی می‌شوند. آستانه‌ها از تنظیمات سایت (دسته `alerts`) خوانده می‌شوند و در پنل مدیریت قابل تغییرند.
 
 ## ۳. Migrationها
 

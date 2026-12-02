@@ -64,7 +64,8 @@ export async function GET(req: Request) {
     const forecast = await getForecast(
       "station",
       settings.stationLatitude,
-      settings.stationLongitude
+      settings.stationLongitude,
+      settings.stationTimezone
     );
 
     return apiOk({

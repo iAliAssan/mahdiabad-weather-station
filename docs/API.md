@@ -264,9 +264,11 @@
 
 - `GET /api/site/charts?range=24h|7d|30d` — سری نمودار (Rate Limit بر اساس IP)
 - `GET /api/site/history?from=..&to=..&page=..&pageSize=..&order=..` — داده صفحه تاریخچه
+- `POST /api/site/reports` — ارسال گزارش هوای مردم (multipart: `name`، `description`، `photo?`، `website` هانی‌پات). Rate Limit: ۳ ارسال در ساعت برای هر IP. همه ارسال‌ها ابتدا `pending` هستند.
+- `GET /api/site/report-image/[storedFileName]` — تصویر گزارش؛ فقط ارسال‌های `approved` عمومی‌اند (برای مدیر با مجوز `gallery.moderate` همه وضعیت‌ها).
 
 این اندپوینت‌ها همان داده عمومی را برمی‌گردانند و برای مصرف بیرونی پشتیبانی نمی‌شوند؛ برای مصرف بیرونی از `/api/v1` با کلید استفاده کنید.
 
 ## ۸. اندپوینت‌های مدیریت
 
-زیر `/api/admin/*` و همگی نیازمند Session مدیر هستند (کوکی HttpOnly) + بررسی `Origin` برای متدهای تغییردهنده (CSRF) + مجوز نقش. فهرست کامل در کد و پنل موجود است: `auth/login`، `auth/logout`، `auth/session`، `setup`، `stats`، `readings` (GET/PATCH/DELETE)، `locations` (CRUD)، `settings` (GET/PATCH)، `admins` (GET/POST/PATCH)، `api-keys` (GET/POST/PATCH)، `devices` (GET/POST/PATCH)، `logs` (GET).
+زیر `/api/admin/*` و همگی نیازمند Session مدیر هستند (کوکی HttpOnly) + بررسی `Origin` برای متدهای تغییردهنده (CSRF) + مجوز نقش. فهرست کامل در کد و پنل موجود است: `auth/login`، `auth/logout`، `auth/session`، `setup`، `stats`، `readings` (GET/PATCH/DELETE)، `locations` (CRUD)، `settings` (GET/PATCH)، `admins` (GET/POST/PATCH)، `api-keys` (GET/POST/PATCH)، `devices` (GET/POST/PATCH)، `logs` (GET)، `alerts` (GET/PATCH — مدیریت هشدارهای هوشمند، مجوز `alerts.manage`)، `reports` (GET) و `reports/[id]` (PATCH/DELETE — بررسی گزارش‌های مردم، مجوز `gallery.moderate`).

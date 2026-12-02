@@ -85,9 +85,11 @@ export async function getComparison(): Promise<ComparisonResult> {
   }
 
   // Nearby locations — Open-Meteo model data (fetched in parallel).
+  // All comparison locations are in Hormozgan province, so they share
+  // the station timezone (Asia/Tehran) — passed explicitly.
   const results = await Promise.allSettled(
     locations.map((loc) =>
-      getForecast(loc.slug, loc.latitude, loc.longitude)
+      getForecast(loc.slug, loc.latitude, loc.longitude, settings.stationTimezone)
     )
   );
 

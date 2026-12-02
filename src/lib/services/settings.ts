@@ -31,7 +31,25 @@ export interface SiteSettings {
   showAbout: boolean;
   accent: AccentTheme;
   homeHeroText: string;
+  // --- Smart weather alerts (Feature 1) ---
+  alertsEnabled: boolean;
+  alertHeatEnabled: boolean;
+  alertHeatThreshold: number; // °C — extreme heat
+  alertColdEnabled: boolean;
+  alertColdThreshold: number; // °C — unusually low temperature
+  alertRainEnabled: boolean;
+  alertRainProbThreshold: number; // % — rain probability in coming hours
+  alertRainAmountThreshold: number; // mm/day — heavy showers
+  alertWindEnabled: boolean;
+  alertWindThreshold: number; // km/h — strong wind
+  alertSwingEnabled: boolean;
+  alertSwingThreshold: number; // °C — sudden change vs. coming hours
+  alertValidHours: number; // default alert validity window (hours)
 }
+
+/** Exact coordinates of Mahdiabad village (confirmed by the operator). */
+export const MAHDIABAD_LATITUDE = 27.560109;
+export const MAHDIABAD_LONGITUDE = 55.445915;
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   siteName: "ایستگاه هواشناسی مهدی‌آباد",
@@ -43,12 +61,12 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   siteContact: "",
   footerText: "هوای مهدی‌آباد، همیشه در دسترس شما.",
   stationDeviceId: "mahdiabad-station-01",
-  // NOTE: approximate default near Bandar Abbas — MUST be confirmed
-  // with the exact village coordinates via the admin panel.
-  stationLatitude: 27.1832,
-  stationLongitude: 56.2665,
+  // Exact village coordinates (27.560109, 55.445915) — confirmed.
+  // Displayed rounded to 4 decimals (27.5601, 55.4459) on the site.
+  stationLatitude: MAHDIABAD_LATITUDE,
+  stationLongitude: MAHDIABAD_LONGITUDE,
   stationTimezone: "Asia/Tehran",
-  coordsConfirmed: false,
+  coordsConfirmed: true,
   onlineThresholdMinutes: DEFAULT_ONLINE_THRESHOLD_MINUTES,
   forecastCacheTtlMinutes: DEFAULT_FORECAST_CACHE_TTL_MINUTES,
   forecastDays: 7,
@@ -58,6 +76,20 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   showAbout: true,
   accent: "coral",
   homeHeroText: "هوای الان مهدی‌آباد",
+  // --- Alert defaults (all configurable in the admin panel) ---
+  alertsEnabled: true,
+  alertHeatEnabled: true,
+  alertHeatThreshold: 42,
+  alertColdEnabled: true,
+  alertColdThreshold: 5,
+  alertRainEnabled: true,
+  alertRainProbThreshold: 60,
+  alertRainAmountThreshold: 8,
+  alertWindEnabled: true,
+  alertWindThreshold: 45,
+  alertSwingEnabled: true,
+  alertSwingThreshold: 12,
+  alertValidHours: 6,
 };
 
 const SETTING_TYPES: Record<
@@ -84,6 +116,19 @@ const SETTING_TYPES: Record<
   showAbout: "boolean",
   accent: "string",
   homeHeroText: "string",
+  alertsEnabled: "boolean",
+  alertHeatEnabled: "boolean",
+  alertHeatThreshold: "number",
+  alertColdEnabled: "boolean",
+  alertColdThreshold: "number",
+  alertRainEnabled: "boolean",
+  alertRainProbThreshold: "number",
+  alertRainAmountThreshold: "number",
+  alertWindEnabled: "boolean",
+  alertWindThreshold: "number",
+  alertSwingEnabled: "boolean",
+  alertSwingThreshold: "number",
+  alertValidHours: "number",
 };
 
 export const SETTING_CATEGORIES: Record<string, string[]> = {
@@ -112,6 +157,21 @@ export const SETTING_CATEGORIES: Record<string, string[]> = {
     "accent",
     "homeHeroText",
   ],
+  alerts: [
+    "alertsEnabled",
+    "alertHeatEnabled",
+    "alertHeatThreshold",
+    "alertColdEnabled",
+    "alertColdThreshold",
+    "alertRainEnabled",
+    "alertRainProbThreshold",
+    "alertRainAmountThreshold",
+    "alertWindEnabled",
+    "alertWindThreshold",
+    "alertSwingEnabled",
+    "alertSwingThreshold",
+    "alertValidHours",
+  ],
 };
 
 // --- cache -------------------------------------------------------------
@@ -135,6 +195,8 @@ function coerce(raw: Record<string, string>): SiteSettings {
   }
   // constrain accent to the design system
   if (!ALLOWED_ACCENTS.includes(out.accent)) out.accent = "coral";
+  // constrain the station timezone to a known-safe IANA identifier
+  if (!/^Asia\/Tehran$/.test(out.stationTimezone)) out.stationTimezone = "Asia/Tehran";
   return out;
 }
 

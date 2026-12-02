@@ -16,6 +16,7 @@
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/services/settings";
 import { logEvent } from "@/lib/services/logs";
+import { localTimeToUtc } from "@/lib/i18n/jalali";
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
 const FETCH_TIMEOUT_MS = 12_000;
@@ -90,7 +91,8 @@ interface RawForecast {
 async function fetchFromUpstream(
   latitude: number,
   longitude: number,
-  forecastDays: number
+  forecastDays: number,
+  timezone: string
 ): Promise<OpenMeteoPayload> {
   const params = new URLSearchParams({
     latitude: String(latitude),
@@ -124,7 +126,10 @@ async function fetchFromUpstream(
       "sunrise",
       "sunset",
     ].join(","),
-    timezone: "auto",
+    // Explicit IANA timezone (Asia/Tehran): every time string in the
+    // response (current.time, hourly.time, sunrise, sunset) is then a
+    // LOCAL wall-clock string for the station — never re-convert it.
+    timezone: timezone || "Asia/Tehran",
     forecast_days: String(Math.min(Math.max(forecastDays, 1), 16)),
   });
 
@@ -238,12 +243,15 @@ async function writeDbCache(key: string, payload: OpenMeteoPayload): Promise<voi
 /**
  * Get forecast data for a location with caching.
  * `locationKey` is "station" for the village itself or the slug of a
- * nearby location.
+ * nearby location. `timezone` must be the station's IANA timezone
+ * (Asia/Tehran) — it is sent explicitly to Open-Meteo so every
+ * returned time string is local Iranian wall-clock time.
  */
 export async function getForecast(
   locationKey: string,
   latitude: number,
-  longitude: number
+  longitude: number,
+  timezone = "Asia/Tehran"
 ): Promise<ForecastResult> {
   const settings = await getSettings();
   const ttlMs = settings.forecastCacheTtlMinutes * 60_000;
@@ -274,7 +282,8 @@ export async function getForecast(
       const fresh = await fetchFromUpstream(
         latitude,
         longitude,
-        settings.forecastDays
+        settings.forecastDays,
+        timezone
       );
       await writeDbCache(key, fresh);
       await persistDailyRows(locationKey, fresh);
@@ -327,6 +336,11 @@ async function persistDailyRows(
     for (const day of payload.daily) {
       const date = new Date(`${day.date}T00:00:00Z`);
       if (Number.isNaN(date.getTime())) continue;
+      // Sunrise/sunset arrive as LOCAL Tehran wall-clock strings —
+      // normalize them to real UTC instants for storage (never
+      // `new Date(localString)`, which depends on the server's zone).
+      const sunriseUtc = day.sunrise ? localTimeToUtc(day.sunrise, "Asia/Tehran") : null;
+      const sunsetUtc = day.sunset ? localTimeToUtc(day.sunset, "Asia/Tehran") : null;
       await db.forecastData.upsert({
         where: {
           provider_locationKey_forecastDate: {
@@ -345,8 +359,8 @@ async function persistDailyRows(
           precipitationProb: day.precipitationProb,
           precipitationSum: day.precipitationSum,
           windSpeedMax: day.windSpeedMax,
-          sunrise: day.sunrise ? new Date(day.sunrise) : null,
-          sunset: day.sunset ? new Date(day.sunset) : null,
+          sunrise: sunriseUtc,
+          sunset: sunsetUtc,
           fetchedAt: new Date(payload.fetchedAt),
         },
         update: {
@@ -356,8 +370,8 @@ async function persistDailyRows(
           precipitationProb: day.precipitationProb,
           precipitationSum: day.precipitationSum,
           windSpeedMax: day.windSpeedMax,
-          sunrise: day.sunrise ? new Date(day.sunrise) : null,
-          sunset: day.sunset ? new Date(day.sunset) : null,
+          sunrise: sunriseUtc,
+          sunset: sunsetUtc,
           fetchedAt: new Date(payload.fetchedAt),
         },
       });

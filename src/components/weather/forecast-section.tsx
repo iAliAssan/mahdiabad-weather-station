@@ -5,7 +5,11 @@ import { Droplets } from "lucide-react";
 import { WeatherGlyph } from "@/components/weather/weather-icons";
 import { Segmented } from "@/components/ui/segmented";
 import { faNumber, toPersianDigits } from "@/lib/i18n/format";
-import { formatJalaliDayMonth, weekdayName } from "@/lib/i18n/jalali";
+import {
+  formatJalaliDayMonth,
+  weekdayName,
+  localTimeToUtc,
+} from "@/lib/i18n/jalali";
 import { getWeatherCondition, resolveIconKey } from "@/lib/weather-codes";
 import type { ForecastResult } from "@/lib/services/open-meteo";
 import { cn } from "@/lib/utils";
@@ -56,9 +60,15 @@ export function ForecastSection({ forecast, timeZone }: Props) {
   }
 
   const { payload } = forecast;
+  // Hourly times are LOCAL Iranian wall-clock strings from
+  // Open-Meteo (timezone=Asia/Tehran) — convert them to real UTC
+  // instants before comparing with "now" (never `new Date(str)`).
   const now = Date.now();
   const hourly = payload.hourly
-    .filter((h) => new Date(h.time).getTime() >= now - 3600_000)
+    .filter((h) => {
+      const utc = localTimeToUtc(h.time, timeZone);
+      return utc !== null && utc.getTime() >= now - 3600_000;
+    })
     .slice(0, 12);
 
   return (
@@ -92,9 +102,9 @@ export function ForecastSection({ forecast, timeZone }: Props) {
             >
               {hourly.map((h, i) => {
                 const cond = getWeatherCondition(h.weatherCode);
-                const t = new Date(h.time);
+                // local wall-clock hour straight from the string
+                const hour = Number(h.time.slice(11, 13));
                 const isNow = i === 0;
-                const hour = t.getHours();
                 return (
                   <div
                     key={h.time}
@@ -150,7 +160,9 @@ export function ForecastSection({ forecast, timeZone }: Props) {
           <ul>
             {payload.daily.map((day, i) => {
               const cond = getWeatherCondition(day.weatherCode);
-              const d = new Date(`${day.date}T12:00:00`);
+              const d =
+                localTimeToUtc(`${day.date}T12:00`, timeZone) ??
+                new Date(`${day.date}T00:00:00Z`);
               return (
                 <li
                   key={day.date}

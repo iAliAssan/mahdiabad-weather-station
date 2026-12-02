@@ -47,3 +47,6 @@ server.log
 local-*
 prompt
 examples/
+
+# Community report uploads (runtime data, not in git)
+uploads/

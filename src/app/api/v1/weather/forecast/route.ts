@@ -26,7 +26,8 @@ export async function GET(req: Request) {
     const result = await getForecast(
       "station",
       settings.stationLatitude,
-      settings.stationLongitude
+      settings.stationLongitude,
+      settings.stationTimezone
     );
 
     if (!result.available || !result.payload) {

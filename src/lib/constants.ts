@@ -20,6 +20,7 @@ export const LOG_CATEGORIES = [
   "api",
   "admin",
   "open-meteo",
+  "alerts",
 ] as const;
 export type LogCategory = (typeof LOG_CATEGORIES)[number];
 
@@ -51,7 +52,20 @@ export const ADMIN_PERMISSIONS = {
   APIKEYS_MANAGE: "apikeys.manage",
   LOGS_VIEW: "logs.view",
   GALLERY_MODERATE: "gallery.moderate",
+  ALERTS_MANAGE: "alerts.manage",
 } as const;
+
+/** Smart weather alert categories (Feature 1) */
+export const ALERT_CATEGORIES = ["heat", "cold", "rain", "wind", "swing"] as const;
+export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
+
+export const ALERT_CATEGORY_LABELS: Record<AlertCategory, string> = {
+  heat: "گرمای شدید",
+  cold: "سرمای غیرمعمول",
+  rain: "بارش و رگبار",
+  wind: "باد شدید",
+  swing: "تغییر ناگهانی هوا",
+};
 
 /** Public API key scopes (category: "api") */
 export const API_PERMISSIONS = {
@@ -75,6 +89,7 @@ export const ROLE_PERMISSION_SEED: Record<string, string[]> = {
     ADMIN_PERMISSIONS.APIKEYS_MANAGE,
     ADMIN_PERMISSIONS.LOGS_VIEW,
     ADMIN_PERMISSIONS.GALLERY_MODERATE,
+    ADMIN_PERMISSIONS.ALERTS_MANAGE,
   ],
   [ROLE_KEYS.OPERATOR]: [
     ADMIN_PERMISSIONS.DASHBOARD_VIEW,

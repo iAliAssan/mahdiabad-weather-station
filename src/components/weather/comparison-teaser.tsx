@@ -25,7 +25,12 @@ export function ComparisonTeaser({ result }: { result: ComparisonResult }) {
         </div>
 
         <div
-          className="no-scrollbar flex gap-2.5 overflow-x-auto p-3 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-5"
+          className={cn(
+            "no-scrollbar flex gap-2.5 overflow-x-auto p-3",
+            // Grid only fills nicely with multiple rows; with a single
+            // row (upstream outage) the flex layout avoids empty space.
+            result.rows.length > 1 && "sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-5"
+          )}
           style={{ touchAction: "pan-x pan-y" }}
         >
           {result.rows.slice(0, 5).map((row) => {

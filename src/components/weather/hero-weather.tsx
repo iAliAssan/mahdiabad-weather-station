@@ -1,8 +1,8 @@
 import { Sunrise, Sunset, TrendingDown, TrendingUp } from "lucide-react";
-import { WeatherScene } from "@/components/weather/weather-icons";
+import { MainWeatherIcon } from "@/components/weather/main-weather-icon";
 import { StationPill } from "@/components/layout/station-pill";
 import { faNumber, faRelativeTime } from "@/lib/i18n/format";
-import { formatTimeOnly } from "@/lib/i18n/jalali";
+import { formatTimeOnly, formatLocalTimeOnly } from "@/lib/i18n/jalali";
 import { getWeatherCondition, resolveIconKey } from "@/lib/weather-codes";
 import type { ForecastResult } from "@/lib/services/open-meteo";
 import type { CurrentReading, StationStatus } from "@/lib/services/weather";
@@ -40,6 +40,11 @@ export function HeroWeather({
   const isDay = omCurrent?.isDay ?? true;
   const iconKey = resolveIconKey(condition, isDay);
   const today = forecast.payload?.daily?.[0] ?? null;
+  // Open-Meteo (timezone=Asia/Tehran) returns sunrise/sunset as LOCAL
+  // Iranian wall-clock strings — format them directly. Never
+  // `new Date(localString)` + timezone conversion (double offset).
+  const sunriseLabel = formatLocalTimeOnly(today?.sunrise ?? null);
+  const sunsetLabel = formatLocalTimeOnly(today?.sunset ?? null);
 
   const hasMeasured =
     reading?.temperature !== null && reading?.temperature !== undefined;
@@ -82,19 +87,29 @@ export function HeroWeather({
       <div className="mt-1 flex min-w-0 items-center justify-between gap-2 sm:mt-2 sm:gap-8">
         <div className="min-w-0">
           {displayTemp !== null ? (
-            <div className="flex items-start leading-none text-ink">
-              <span className="text-[clamp(4.5rem,21vw,8rem)] font-extrabold tracking-tight tabular-nums">
-                {faNumber(displayTemp, 0)}
-              </span>
-              {/* Hollow degree ring — reference style */}
-              <span
-                aria-hidden
-                className="-ms-2 mt-[0.55em] inline-block h-[0.34em] w-[0.34em] rounded-full border-[0.055em] border-current sm:-ms-3"
-              />
+            <div className="leading-none text-ink">
+              {/* Isolated LTR run: number first, degree symbol
+                  immediately to its right — «۲۷°" — stable in RTL
+                  pages and across browsers (unicode-bidi: isolate). */}
+              <bdi
+                dir="ltr"
+                className="inline-flex items-start tabular-nums"
+                style={{ unicodeBidi: "isolate" }}
+              >
+                <span className="text-[clamp(5rem,22vw,8.75rem)] font-black tracking-tight">
+                  {faNumber(displayTemp, 0)}
+                </span>
+                <span
+                  aria-hidden
+                  className="mt-[0.1em] text-[clamp(1.75rem,7.7vw,3rem)] font-bold leading-none"
+                >
+                  °
+                </span>
+              </bdi>
             </div>
           ) : (
             <div className="flex items-start leading-none text-ink">
-              <span className="text-[clamp(4.25rem,20vw,7.5rem)] font-extrabold tracking-tight">
+              <span className="text-[clamp(4.75rem,21vw,8.25rem)] font-black tracking-tight">
                 —
               </span>
             </div>
@@ -133,8 +148,8 @@ export function HeroWeather({
           )}
         </div>
 
-        {/* Weather illustration — animated, contained in its box */}
-        <WeatherScene
+        {/* Weather illustration — refined flat-filled icon set */}
+        <MainWeatherIcon
           iconKey={iconKey}
           label={condition.label}
           className="h-auto w-[clamp(116px,34vw,180px)] shrink-0 drop-shadow-[0_10px_16px_rgb(27_37_89/0.10)] sm:w-[clamp(190px,22vw,270px)]"
@@ -143,16 +158,16 @@ export function HeroWeather({
 
       {/* Slim fact strip — sunrise / sunset / change (kept subtle) */}
       <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] font-medium text-muted-foreground sm:mt-5">
-        {today?.sunrise ? (
+        {sunriseLabel ? (
           <span className="flex items-center gap-1.5 tabular-nums">
             <Sunrise className="h-4 w-4 text-primary" aria-hidden />
-            طلوع {formatTimeOnly(new Date(today.sunrise), timeZone)}
+            طلوع {sunriseLabel}
           </span>
         ) : null}
-        {today?.sunset ? (
+        {sunsetLabel ? (
           <span className="flex items-center gap-1.5 tabular-nums">
             <Sunset className="h-4 w-4 text-muted-foreground/70" aria-hidden />
-            غروب {formatTimeOnly(new Date(today.sunset), timeZone)}
+            غروب {sunsetLabel}
           </span>
         ) : null}
         {delta !== null ? (

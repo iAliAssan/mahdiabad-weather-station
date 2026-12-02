@@ -334,3 +334,21 @@ model CacheEntry {
 
   @@index([expiresAt])
 }
+
+// ---------- 18. Smart weather alerts ----------
+model WeatherAlert {
+  id         String   @id @default(cuid())
+  category   String
+  basis      String
+  severity   String
+  message    String
+  dedupeKey  String   @unique
+  validFrom  DateTime
+  validUntil DateTime
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([isActive, validUntil])
+  @@index([category, createdAt])
+}

@@ -4,6 +4,12 @@ import { MetricCards } from "@/components/weather/metric-cards";
 import { ForecastSection } from "@/components/weather/forecast-section";
 import { WeatherCharts } from "@/components/weather/weather-charts";
 import { ComparisonTeaser } from "@/components/weather/comparison-teaser";
+import { AlertsBanner } from "@/components/weather/alerts-banner";
+import { RecordsSection } from "@/components/weather/records-section";
+import {
+  CommunityReports,
+  loadCommunityReports,
+} from "@/components/weather/community-reports";
 import { getSettings } from "@/lib/services/settings";
 import {
   getCurrentReading,
@@ -12,6 +18,8 @@ import {
 } from "@/lib/services/weather";
 import { getForecast } from "@/lib/services/open-meteo";
 import { getComparison } from "@/lib/services/comparison";
+import { evaluateAlerts } from "@/lib/services/alerts";
+import { getStationRecords } from "@/lib/services/records";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +30,8 @@ export default async function HomePage() {
   const forecast = await getForecast(
     "station",
     settings.stationLatitude,
-    settings.stationLongitude
+    settings.stationLongitude,
+    settings.stationTimezone
   );
   const series24h = await getChartSeries("24h");
   const chartSeries = series24h.map((p) => ({
@@ -36,9 +45,30 @@ export default async function HomePage() {
   const omWind = omCurrent?.windSpeed ?? null;
   const omUv = omCurrent?.uvIndex ?? null;
 
+  // Feature 1 — smart alerts evaluated from the already-fetched data.
+  let alerts: Awaited<ReturnType<typeof evaluateAlerts>> = [];
+  try {
+    alerts = await evaluateAlerts({ settings, reading, status, forecast });
+  } catch {
+    alerts = [];
+  }
+
+  // Feature 2 — records from real station measurements.
+  let records: Awaited<ReturnType<typeof getStationRecords>> | null = null;
+  try {
+    records = await getStationRecords();
+  } catch {
+    records = null;
+  }
+
+  // Feature 3 — approved community reports.
+  const communityReports = await loadCommunityReports();
+
   return (
     <PublicShell>
       <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
+        {alerts.length > 0 ? <AlertsBanner alerts={alerts} /> : null}
+
         <HeroWeather
           reading={reading}
           prev={prev}
@@ -57,6 +87,10 @@ export default async function HomePage() {
         {settings.showCharts ? (
           <WeatherCharts initial={{ range: "24h", series: chartSeries }} />
         ) : null}
+
+        {records ? <RecordsSection records={records} /> : null}
+
+        <CommunityReports initialReports={communityReports} />
 
         {comparison ? <ComparisonTeaser result={comparison} /> : null}
       </div>

@@ -15,6 +15,8 @@ import {
   LogOut,
   Menu,
   ExternalLink,
+  BellRing,
+  MessageSquareText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -30,6 +32,8 @@ const ICONS: Record<string, React.ElementType> = {
   "/admin/admins": Users,
   "/admin/api-keys": KeyRound,
   "/admin/logs": ScrollText,
+  "/admin/alerts": BellRing,
+  "/admin/reports": MessageSquareText,
 };
 
 export interface NavItem {
