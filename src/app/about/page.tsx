@@ -20,7 +20,7 @@ export default async function AboutPage() {
       <div className="min-w-0">
         <h1 className="text-xl font-black">درباره ایستگاه هواشناسی مهدی‌آباد</h1>
 
-        <div className="card-glass mt-4 rounded-3xl border border-white/40 p-5 shadow-soft dark:border-white/10 sm:p-6">
+        <div className="card-flat mt-4 rounded-[1.25rem] sm:rounded-[1.4rem] p-5 shadow-soft sm:p-6">
           <p className="text-sm leading-8 text-foreground/90">{settings.siteAbout}</p>
           {settings.siteContact ? (
             <p className="mt-4 text-xs text-muted-foreground">{settings.siteContact}</p>
@@ -63,7 +63,7 @@ export default async function AboutPage() {
         </div>
 
         <h2 className="mt-8 text-base font-bold">منابع داده</h2>
-        <div className="card-glass mt-3 rounded-3xl border border-white/40 p-5 shadow-soft dark:border-white/10">
+        <div className="card-flat mt-3 rounded-[1.25rem] sm:rounded-[1.4rem] p-5 shadow-soft">
           <ul className="space-y-3 text-xs leading-6 text-muted-foreground">
             <li>
               <strong className="text-foreground">داده‌های اندازه‌گیری:</strong> ایستگاه محلی
@@ -97,7 +97,7 @@ export default async function AboutPage() {
         </div>
 
         <h2 className="mt-8 text-base font-bold">موقعیت ایستگاه</h2>
-        <div className="card-glass mt-3 rounded-3xl border border-white/40 p-5 shadow-soft dark:border-white/10">
+        <div className="card-flat mt-3 rounded-[1.25rem] sm:rounded-[1.4rem] p-5 shadow-soft">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
             <span>
               عرض جغرافیایی:{" "}
@@ -139,7 +139,7 @@ function InfoCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="card-glass flex items-start gap-3.5 rounded-3xl border border-white/40 p-4 shadow-soft dark:border-white/10">
+    <div className="card-flat flex items-start gap-3.5 rounded-[1.25rem] sm:rounded-[1.4rem] p-4 shadow-soft">
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tone}`}>
         {icon}
       </span>

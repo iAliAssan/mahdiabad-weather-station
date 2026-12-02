@@ -35,7 +35,7 @@ export function StationPill({
   if (compact) {
     return (
       <span
-        className="flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 text-[11px] text-muted-foreground dark:bg-white/5"
+        className="flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-soft dark:bg-white/5 dark:shadow-none"
         title={online ? "ایستگاه متصل است" : "ایستگاه آفلاین است"}
       >
         <span

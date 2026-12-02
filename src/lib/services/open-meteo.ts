@@ -32,6 +32,7 @@ export interface OpenMeteoCurrent {
   windSpeed: number | null; // km/h
   windDirection: number | null; // degrees
   precipitation: number | null; // mm
+  uvIndex: number | null; // model UV index
 }
 
 export interface OpenMeteoHourlyPoint {
@@ -104,6 +105,7 @@ async function fetchFromUpstream(
       "surface_pressure",
       "wind_speed_10m",
       "wind_direction_10m",
+      "uv_index",
     ].join(","),
     hourly: [
       "temperature_2m",
@@ -152,6 +154,7 @@ function mapPayload(raw: RawForecast): OpenMeteoPayload {
         windSpeed: num(cur.wind_speed_10m),
         windDirection: num(cur.wind_direction_10m),
         precipitation: num(cur.precipitation),
+        uvIndex: num(cur.uv_index),
       }
     : null;
 

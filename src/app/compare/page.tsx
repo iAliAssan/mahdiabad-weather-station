@@ -38,7 +38,7 @@ export default async function ComparePage() {
           {result.rows.map((row) => (
             <div
               key={row.key}
-              className="card-glass rounded-3xl border border-white/40 p-4 shadow-soft dark:border-white/10"
+              className="card-flat rounded-[1.25rem] sm:rounded-[1.4rem] p-4 shadow-soft"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
@@ -87,11 +87,11 @@ export default async function ComparePage() {
         </div>
 
         {/* Desktop: table */}
-        <div className="card-glass mt-5 hidden overflow-hidden rounded-3xl border border-white/40 shadow-soft dark:border-white/10 sm:block">
+        <div className="card-flat mt-5 hidden overflow-hidden rounded-[1.25rem] sm:rounded-[1.4rem] shadow-soft sm:block">
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-white/40 bg-white/30 text-[11px] text-muted-foreground dark:border-white/10 dark:bg-white/[0.04]">
+                <tr className="border-b hairline bg-[#F3F7FC] text-[11px] text-muted-foreground dark:bg-white/[0.04]">
                   <th className="px-4 py-3 text-right font-medium">منطقه</th>
                   <th className="px-4 py-3 text-right font-medium">دما</th>
                   <th className="px-4 py-3 text-right font-medium">رطوبت</th>
@@ -107,7 +107,7 @@ export default async function ComparePage() {
                   return (
                     <tr
                       key={row.key}
-                      className="border-b border-white/30 last:border-0 hover:bg-white/30 dark:border-white/[0.06] dark:hover:bg-white/[0.05]"
+                      className="border-b border-white/30 last:border-0 hover:bg-[#F3F7FC] dark:border-white/[0.06] dark:hover:bg-white/[0.05]"
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">

@@ -32,11 +32,13 @@ export default async function HomePage() {
     pressure: p.pressure,
   }));
   const comparison = settings.showComparison ? await getComparison() : null;
-  const omWind = forecast.payload?.current?.windSpeed ?? null;
+  const omCurrent = forecast.payload?.current ?? null;
+  const omWind = omCurrent?.windSpeed ?? null;
+  const omUv = omCurrent?.uvIndex ?? null;
 
   return (
     <PublicShell>
-      <div className="flex min-w-0 flex-col gap-7 sm:gap-9">
+      <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
         <HeroWeather
           reading={reading}
           prev={prev}
@@ -46,7 +48,7 @@ export default async function HomePage() {
           timeZone={settings.stationTimezone}
         />
 
-        <MetricCards reading={reading} prev={prev} windSpeed={omWind} />
+        <MetricCards reading={reading} windSpeed={omWind} uvIndex={omUv} />
 
         {settings.showForecast ? (
           <ForecastSection forecast={forecast} timeZone={settings.stationTimezone} />

@@ -25,7 +25,7 @@ export function Segmented<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "flex max-w-full gap-1 overflow-x-auto rounded-full bg-white/45 p-1 no-scrollbar dark:bg-white/[0.06]",
+        "flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-white/60 p-1 no-scrollbar backdrop-blur-sm dark:bg-white/[0.06]",
         className
       )}
       style={{ touchAction: "pan-x pan-y" }}

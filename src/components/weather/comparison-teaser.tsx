@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 export function ComparisonTeaser({ result }: { result: ComparisonResult }) {
   return (
     <section aria-labelledby="compare-teaser-title" className="rise-in">
-      <div className="card-glass min-w-0 overflow-hidden rounded-3xl border border-white/40 shadow-soft dark:border-white/10">
-        <div className="flex items-center justify-between gap-2 border-b border-white/40 px-4 py-3 dark:border-white/10 sm:px-5">
-          <h2 id="compare-teaser-title" className="text-[13px] font-bold">
+      <div className="card-flat min-w-0 overflow-hidden rounded-[1.25rem] shadow-soft sm:rounded-[1.4rem]">
+        <div className="flex items-center justify-between gap-2 border-b hairline px-4 py-3 sm:px-5">
+          <h2 id="compare-teaser-title" className="text-[13px] font-bold text-ink">
             آب‌وهوای مناطق اطراف
           </h2>
           <Link
@@ -36,7 +36,7 @@ export function ComparisonTeaser({ result }: { result: ComparisonResult }) {
                 href="/compare"
                 aria-label={`وضعیت ${row.name}`}
                 className={cn(
-                  "flex w-[128px] shrink-0 flex-col items-center gap-1 rounded-2xl bg-white/35 px-3 py-3.5 text-center transition-colors hover:bg-white/60 dark:bg-white/[0.05] dark:hover:bg-white/10",
+                  "flex w-[128px] shrink-0 flex-col items-center gap-1 rounded-2xl bg-[#F3F7FC] px-3 py-3.5 text-center transition-colors hover:bg-[#E9F1F9] dark:bg-white/[0.05] dark:hover:bg-white/10",
                   "sm:w-auto"
                 )}
               >

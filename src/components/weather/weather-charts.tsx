@@ -8,12 +8,12 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
+  ReferenceDot,
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented } from "@/components/ui/segmented";
 import { faNumber } from "@/lib/i18n/format";
 import { formatTimeOnly, formatJalaliDate } from "@/lib/i18n/jalali";
-
 type Range = "24h" | "7d" | "30d";
 type Metric = "temperature" | "humidity" | "pressure";
 
@@ -42,8 +42,9 @@ const METRICS: {
 ];
 
 /**
- * Measurement charts — reference chart style: smooth accent-coloured
- * area line with a soft gradient fill, no gridlines, minimal axes.
+ * Measurement charts — reference chart style: smooth accent-red curve
+ * with a soft gradient fill fading downward, red dot on the active
+ * point and a red tooltip bubble. No gridlines, minimal axes.
  * Data comes exclusively from the local station (AHT20 / BMP280).
  */
 export function WeatherCharts({ initial }: { initial: { range: Range; series: Point[] } }) {
@@ -97,10 +98,20 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
 
   const hasData = data.some((d) => d[metric] !== null);
 
+  // Latest measured point — gets the reference's static accent dot +
+  // value bubble pinned to the curve (like the "28°" bubble).
+  const lastIdx = (() => {
+    for (let i = data.length - 1; i >= 0; i -= 1) {
+      if (data[i][metric] !== null && data[i][metric] !== undefined) return i;
+    }
+    return -1;
+  })();
+  const lastPoint = lastIdx >= 0 ? data[lastIdx] : null;
+
   return (
     <section aria-labelledby="charts-title" className="rise-in">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="charts-title" className="text-base font-bold">
+        <h2 id="charts-title" className="text-base font-bold text-ink">
           نمودارهای اندازه‌گیری
         </h2>
         <span className="text-[11px] text-muted-foreground">
@@ -108,7 +119,7 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
         </span>
       </div>
 
-      <div className="card-glass min-w-0 rounded-3xl border border-white/40 p-3 shadow-soft dark:border-white/10 sm:p-5">
+      <div className="card-flat min-w-0 rounded-[1.25rem] p-3 shadow-soft sm:rounded-[1.4rem] sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <Segmented
             ariaLabel="انتخاب سنجه"
@@ -170,20 +181,8 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
                   orientation="right"
                 />
                 <Tooltip
-                  cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-                  contentStyle={{
-                    background: "var(--popover)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 14,
-                    fontSize: 12,
-                    color: "var(--popover-foreground)",
-                    boxShadow: "0 8px 24px rgb(10 30 60 / 0.14)",
-                  }}
-                  labelStyle={{ color: "var(--muted-foreground)", fontSize: 11 }}
-                  formatter={(value) => [
-                    typeof value === "number" ? `${faNumber(value, 1)} ${meta.unit}` : "—",
-                    meta.label,
-                  ]}
+                  cursor={{ stroke: "var(--primary)", strokeWidth: 1, strokeDasharray: "4 4" }}
+                  content={<ChartBubble unit={meta.unit} label={meta.label} />}
                 />
                 <Area
                   type="monotone"
@@ -193,8 +192,32 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
                   fill={`url(#fill-${metric})`}
                   connectNulls
                   dot={false}
-                  activeDot={{ r: 4.5, strokeWidth: 0 }}
+                  isAnimationActive={false}
+                  activeDot={{
+                    r: 4.5,
+                    strokeWidth: 0,
+                    fill: "var(--primary)",
+                  }}
                 />
+                {lastPoint ? (
+                  <ReferenceDot
+                    x={lastPoint.label}
+                    y={lastPoint[metric] as number}
+                    r={4.5}
+                    fill="var(--primary)"
+                    stroke="#fff"
+                    strokeWidth={2}
+                    isFront
+                    label={{
+                      position: "top",
+                      content: (
+                        <StaticBubble
+                          text={`${faNumber(lastPoint[metric] as number, 0)} ${meta.unit}`}
+                        />
+                      ),
+                    }}
+                  />
+                ) : null}
               </AreaChart>
             </ResponsiveContainer>
           )}
@@ -206,5 +229,84 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
         ) : null}
       </div>
     </section>
+  );
+}
+
+/**
+ * Reference-style static bubble pinned to the latest point on the
+ * curve (like the "28°" bubble in the Dribbble shot).
+ */
+function StaticBubble(props: {
+  x?: number | string;
+  y?: number | string;
+  text: string;
+}) {
+  const { x = 0, y = 0, text } = props;
+  const cx = typeof x === "number" ? x : 0;
+  const cy = typeof y === "number" ? y : 0;
+  const w = Math.max(44, text.length * 7.2 + 14);
+  return (
+    <g transform={`translate(${cx} ${cy})`}>
+      <rect
+        x={-w / 2}
+        y={-34}
+        width={w}
+        height={22}
+        rx={9}
+        fill="var(--primary)"
+      />
+      <text
+        x={0}
+        y={-19}
+        textAnchor="middle"
+        fill="#fff"
+        fontSize={11}
+        fontWeight={800}
+      >
+        {text}
+      </text>
+      <path d="M-4 -12 L0 -6 L4 -12 Z" fill="var(--primary)" />
+    </g>
+  );
+}
+
+/**
+ * Reference-style tooltip: a small accent rounded bubble with a tiny
+ * tail, white bold value + gray label — like the "28°" bubble pinned
+ * to the curve in the Dribbble shot.
+ */
+function ChartBubble({
+  active,
+  payload,
+  unit,
+  label,
+}: {
+  active?: boolean;
+  payload?: { value?: number | string; payload?: { label?: string } }[];
+  unit: string;
+  label: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const v = payload[0]?.value;
+  return (
+    <div className="pointer-events-none min-w-0">
+      <div
+        className="rounded-xl px-3 py-1.5 text-center shadow-lg"
+        style={{ background: "var(--primary)", color: "#fff" }}
+        dir="rtl"
+      >
+        <div className="text-[13px] font-extrabold tabular-nums leading-5">
+          {typeof v === "number" ? `${faNumber(v, 1)} ${unit}` : "—"}
+        </div>
+        <div className="text-[9px] font-medium leading-4 opacity-85">
+          {label} · {String(payload[0]?.payload?.label ?? "")}
+        </div>
+      </div>
+      {/* tail */}
+      <div
+        className="mx-auto -mt-1 h-2 w-2 rotate-45 rounded-[2px]"
+        style={{ background: "var(--primary)" }}
+      />
+    </div>
   );
 }

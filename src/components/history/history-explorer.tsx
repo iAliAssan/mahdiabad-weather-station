@@ -71,7 +71,7 @@ const METRICS: { key: Metric; label: string; unit: string; color: string }[] = [
 ];
 
 const CARD =
-  "card-glass rounded-3xl border border-white/40 shadow-soft dark:border-white/10";
+  "card-flat rounded-[1.25rem] sm:rounded-[1.4rem] shadow-soft";
 
 export function HistoryExplorer({ timeZone }: { timeZone: string }) {
   const [from, setFrom] = useState<JalaliDateValue>(() => daysAgoJalali(6, timeZone));
@@ -178,7 +178,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             <Button
               variant="outline"
               size="sm"
-              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:border-white/10 dark:bg-white/10"
+              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:bg-white/10"
               onClick={() => preset(0)}
             >
               امروز
@@ -186,7 +186,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             <Button
               variant="outline"
               size="sm"
-              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:border-white/10 dark:bg-white/10"
+              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:bg-white/10"
               onClick={() => preset(6)}
             >
               ۷ روز
@@ -194,7 +194,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             <Button
               variant="outline"
               size="sm"
-              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:border-white/10 dark:bg-white/10"
+              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:bg-white/10"
               onClick={() => preset(29)}
             >
               ۳۰ روز
@@ -329,7 +329,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
 
       {/* Table */}
       <div className={`${CARD} overflow-hidden`}>
-        <div className="flex items-center justify-between border-b border-white/40 px-4 py-3 dark:border-white/10">
+        <div className="flex items-center justify-between border-b hairline px-4 py-3">
           <h3 className="text-sm font-bold">جدول خوانش‌ها</h3>
           <Button
             variant="ghost"
@@ -390,7 +390,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                 </TableBody>
               </Table>
             </div>
-            <div className="flex items-center justify-between border-t border-white/40 px-4 py-3 text-[11px] text-muted-foreground dark:border-white/10">
+            <div className="flex items-center justify-between border-t hairline px-4 py-3 text-[11px] text-muted-foreground">
               <span>
                 صفحه {faNumber(data.meta.page)} از {faNumber(totalPages)} — مجموع{" "}
                 {faNumber(data.meta.total)} خوانش
@@ -399,7 +399,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 border-white/50 bg-white/50 text-[11px] dark:border-white/10 dark:bg-white/10"
+                  className="h-7 border-white/50 bg-white/50 text-[11px] dark:bg-white/10"
                   disabled={page <= 1 || loading}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
@@ -408,7 +408,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 border-white/50 bg-white/50 text-[11px] dark:border-white/10 dark:bg-white/10"
+                  className="h-7 border-white/50 bg-white/50 text-[11px] dark:bg-white/10"
                   disabled={page >= totalPages || loading}
                   onClick={() => setPage((p) => p + 1)}
                 >
@@ -425,7 +425,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card-glass rounded-2xl border border-white/40 p-3.5 shadow-soft dark:border-white/10">
+    <div className="card-flat rounded-2xl p-3.5 shadow-soft">
       <div className="text-[11px] text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-bold tabular-nums">{value}</div>
     </div>

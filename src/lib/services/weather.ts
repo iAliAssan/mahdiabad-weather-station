@@ -141,7 +141,10 @@ export async function getChartSeries(range: TimeRange): Promise<ReadingPoint[]> 
     },
   });
 
-  const maxPoints = 300;
+  // Per-range point budgets keep the drawn curve smooth and light
+  // (reference style) instead of plotting every raw reading:
+  // 24h → hourly points, 7d → ~3-hourly, 30d → ~8-hourly.
+  const maxPoints = range === "24h" ? 26 : range === "7d" ? 60 : 90;
   if (rows.length <= maxPoints) {
     return rows.map((r) => ({
       time: r.measuredAt,

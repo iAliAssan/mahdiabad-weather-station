@@ -6,9 +6,9 @@ import { getSettings } from "@/lib/services/settings";
 import { getCurrentReading } from "@/lib/services/weather";
 
 /**
- * Compact frosted-glass header over the sky gradient.
- * Mobile navigation lives in the floating bottom bar
- * (see bottom-nav.tsx), so there is no hamburger here.
+ * Compact frosted header floating on the pale sky gradient —
+ * minimal chrome so the hero stays the visual anchor (reference).
+ * Mobile navigation lives in the bottom tab bar (bottom-nav.tsx).
  */
 export async function SiteHeader() {
   const [settings, { status }] = await Promise.all([
@@ -17,7 +17,7 @@ export async function SiteHeader() {
   ]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/40 bg-white/45 backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1424]/60">
+    <header className="sticky top-0 z-40 bg-white/55 backdrop-blur-xl dark:bg-[#0b1424]/60">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
         {/* Brand */}
         <Link
@@ -34,7 +34,9 @@ export async function SiteHeader() {
             />
           </svg>
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-sm font-bold">{settings.siteTitle}</div>
+            <div className="truncate text-sm font-bold text-ink">
+              {settings.siteTitle}
+            </div>
             <div className="hidden truncate text-[11px] text-muted-foreground sm:block">
               {settings.siteName}
             </div>

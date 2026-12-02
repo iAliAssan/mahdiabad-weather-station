@@ -51,7 +51,7 @@ function Sun({
         fill="url(#sc-sun-glow)"
       />
       {rays ? (
-        <g className="ws-rays" stroke="#F2A65A" strokeWidth={r * 0.11} strokeLinecap="round" opacity={0.75}>
+        <g className="ws-rays" stroke="#F0705C" strokeWidth={r * 0.11} strokeLinecap="round" opacity={0.65}>
           {Array.from({ length: 8 }).map((_, i) => (
             <line
               key={i}
@@ -139,8 +139,8 @@ function Cloud({
           cy={24}
           rx={40}
           ry={9}
-          fill={dark ? "#8FA5C2" : "#AEC4DC"}
-          opacity={behind ? 0.25 : 0.35}
+          fill={dark ? "#7E99BC" : "#8FB4D8"}
+          opacity={behind ? 0.34 : 0.48}
         />
       </g>
     </g>
@@ -185,11 +185,11 @@ function Flake({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
       <g
         className="ws-flake"
         style={{ animationDelay: `${delay}s` }}
-        stroke="#B9D8F0"
-        strokeWidth={1.7}
+        stroke="#8FBEE8"
+        strokeWidth={2.4}
         strokeLinecap="round"
       >
-        <path d="M0 -4.6 V4.6 M-4 -2.3 L4 2.3 M-4 2.3 L4 -2.3" />
+        <path d="M0 -5.4 V5.4 M-4.7 -2.7 L4.7 2.7 M-4.7 2.7 L4.7 -2.7" />
       </g>
     </g>
   );
@@ -236,15 +236,16 @@ function Bolt({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
 function SceneDefs() {
   return (
     <defs>
-      <radialGradient id="sc-sun-core">
-        <stop offset="0%" stopColor="#FFE3AE" />
-        <stop offset="55%" stopColor="#FFA46B" />
-        <stop offset="100%" stopColor="#EF5B48" />
+      {/* Reference sun: coral-red gradient sphere (#F4442E → #E23E3E) */}
+      <radialGradient id="sc-sun-core" cx="0.38" cy="0.34" r="0.9">
+        <stop offset="0%" stopColor="#FFC3AC" />
+        <stop offset="42%" stopColor="#F76E55" />
+        <stop offset="100%" stopColor="#E23E3E" />
       </radialGradient>
       <radialGradient id="sc-sun-glow">
-        <stop offset="0%" stopColor="#FFB877" stopOpacity={0.55} />
-        <stop offset="60%" stopColor="#FF9E66" stopOpacity={0.18} />
-        <stop offset="100%" stopColor="#FF9E66" stopOpacity={0} />
+        <stop offset="0%" stopColor="#F76E55" stopOpacity={0.5} />
+        <stop offset="60%" stopColor="#F0564A" stopOpacity={0.16} />
+        <stop offset="100%" stopColor="#F0564A" stopOpacity={0} />
       </radialGradient>
       <radialGradient id="sc-moon-core">
         <stop offset="0%" stopColor="#FFF7DE" />
@@ -256,12 +257,12 @@ function SceneDefs() {
       </radialGradient>
       <linearGradient id="sc-cloud-light" x1="0" y1="-34" x2="0" y2="29" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="72%" stopColor="#F1F6FB" />
-        <stop offset="100%" stopColor="#D4E2F0" />
+        <stop offset="62%" stopColor="#EFF5FB" />
+        <stop offset="100%" stopColor="#C9DCEE" />
       </linearGradient>
       <linearGradient id="sc-cloud-dark" x1="0" y1="-34" x2="0" y2="29" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#F2F6FB" />
-        <stop offset="100%" stopColor="#BECFE3" />
+        <stop offset="100%" stopColor="#B7CBE2" />
       </linearGradient>
       <linearGradient id="sc-bolt" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#FFF4C8" />
@@ -316,18 +317,19 @@ function SceneBody({ iconKey }: { iconKey: WeatherIconKey }) {
     case "partly-day":
       return (
         <g>
-          <Sun cx={70} cy={58} r={26} />
-          <Cloud cx={132} cy={96} scale={0.98} />
+          {/* sun peeking from BEHIND the cloud (overlapping layers) */}
+          <Sun cx={86} cy={52} r={25} />
+          <Cloud cx={128} cy={94} scale={1} />
         </g>
       );
 
     case "partly-night":
       return (
         <g>
-          <Moon cx={72} cy={56} r={22} />
-          <Star x={34} y={104} s={0.8} delay={0.4} />
-          <Star x={44} y={34} s={0.6} delay={1.6} />
-          <Cloud cx={132} cy={98} scale={0.98} />
+          <Moon cx={88} cy={50} r={22} />
+          <Star x={32} y={102} s={0.8} delay={0.4} />
+          <Star x={42} y={30} s={0.6} delay={1.6} />
+          <Cloud cx={130} cy={96} scale={1} />
         </g>
       );
 
@@ -383,7 +385,7 @@ function SceneBody({ iconKey }: { iconKey: WeatherIconKey }) {
     case "showers":
       return (
         <g>
-          <Sun cx={58} cy={44} r={20} rays={false} />
+          <Sun cx={62} cy={42} r={18} />
           <Cloud cx={122} cy={64} dark />
           <g>
             <Drop x={80} y={102} len={14} delay={0} duration={1.15} />
@@ -439,9 +441,10 @@ function GlyphDefs() {
         <stop offset="0%" stopColor="#E8EFF7" />
         <stop offset="100%" stopColor="#B4C7DD" />
       </linearGradient>
-      <radialGradient id="gl-sun">
-        <stop offset="0%" stopColor="#FFDDA1" />
-        <stop offset="100%" stopColor="#F58F5B" />
+      <radialGradient id="gl-sun" cx="0.38" cy="0.34" r="0.9">
+        <stop offset="0%" stopColor="#FFC9B5" />
+        <stop offset="45%" stopColor="#F76E55" />
+        <stop offset="100%" stopColor="#E23E3E" />
       </radialGradient>
     </defs>
   );
@@ -462,7 +465,7 @@ function GlyphCloud({ dark = false }: { dark?: boolean }) {
 function GlyphSun({ cx = 24, cy = 24, r = 10 }: { cx?: number; cy?: number; r?: number }) {
   return (
     <g transform={`translate(${cx} ${cy})`}>
-      <g stroke="#F2A65A" strokeWidth={2} strokeLinecap="round">
+      <g stroke="#F0705C" strokeWidth={2} strokeLinecap="round">
         {Array.from({ length: 8 }).map((_, i) => (
           <line key={i} x1={0} y1={-r - 2.5} x2={0} y2={-r - 6} transform={`rotate(${i * 45})`} />
         ))}

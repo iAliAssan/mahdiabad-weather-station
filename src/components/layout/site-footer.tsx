@@ -9,11 +9,11 @@ export async function SiteFooter() {
   const year = formatJalaliDate(new Date(), settings.stationTimezone).slice(0, 4);
 
   return (
-    <footer className="border-t border-white/40 bg-white/25 backdrop-blur-md dark:border-white/10 dark:bg-[#0b1424]/40">
+    <footer className="border-t hairline bg-white/40 backdrop-blur-md dark:border-white/10 dark:bg-[#0b1424]/40">
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 max-w-sm">
-            <div className="text-sm font-bold">{settings.siteName}</div>
+            <div className="text-sm font-bold text-ink">{settings.siteName}</div>
             <p className="mt-2 text-xs leading-6 text-muted-foreground">
               {settings.footerText} — {settings.siteDescription}
             </p>

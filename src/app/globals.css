@@ -52,66 +52,73 @@
  * ============================================================
  * Design system — "Weatherly" reference
  * (dribbble.com/shots/27794272-Weather-App-Real-Time-Weather-Insights)
- * Soft sky gradient page, glassy white cards floating over it,
- * coral accent (#D93A3A), generous 16–24px radii, bold numerals.
+ * Pale sky gradient page (#EAF2FA → #D9E8F5), OPAQUE white cards
+ * with very soft shadows and NO borders, coral-red accent
+ * (#E23E3E), dark-navy ink (#1B2559), bold numerals.
  * ============================================================
  */
 
 :root {
   --radius: 1.25rem;
 
+  /* Reference ink & secondary tones */
+  --ink: #1b2559;
+  --ink-soft: #7c8db5;
+
   /* Flat fallback background (admin panel & chrome) */
-  --background: #edf2f8;
-  --foreground: #1d2536;
+  --background: #eef4fa;
+  --foreground: #1b2559;
 
-  /* Glassy cards over the sky gradient */
-  --card: oklch(1 0 0 / 0.78);
-  --card-foreground: #1d2536;
-  --popover: oklch(1 0 0 / 0.97);
-  --popover-foreground: #1d2536;
+  /* Opaque white cards (reference: white, radius ~20px, no border) */
+  --card: #ffffff;
+  --card-foreground: #1b2559;
+  --popover: #ffffff;
+  --popover-foreground: #1b2559;
 
-  /* Coral accent — the reference's active pill / link / chart color */
-  --primary: #d93a3a;
+  /* Coral-red accent — reference #E23E3E (sun, active pills, chart) */
+  --primary: #e23e3e;
   --primary-foreground: #ffffff;
 
-  --secondary: oklch(1 0 0 / 0.55);
+  --secondary: #f1f5fa;
   --secondary-foreground: #3c4a60;
-  --muted: oklch(1 0 0 / 0.55);
-  --muted-foreground: #66748b;
-  --accent: oklch(0.62 0.19 27 / 0.1);
-  --accent-foreground: #b42f2f;
-  --destructive: #d93a3a;
-  --border: oklch(1 0 0 / 0.55);
-  --input: oklch(0.28 0.03 255 / 0.16);
-  --ring: #d93a3a;
+  --muted: #f1f5fa;
+  --muted-foreground: #7c8db5;
+  --accent: #fceceb;
+  --accent-foreground: #c93333;
+  --destructive: #e23e3e;
+  --border: rgba(27, 37, 89, 0.08);
+  --input: rgba(27, 37, 89, 0.1);
+  --ring: #e23e3e;
 
   /* Chart palette: temperature = coral (reference chart color) */
-  --chart-1: #e04e39;
+  --chart-1: #e23e3e;
   --chart-2: #4c8fd6;
   --chart-3: #8a7bc8;
   --chart-4: #e8a33d;
   --chart-5: #47b39a;
-  --sun: #f2a65a;
-  --temp: #e04e39;
+  --sun: #e23e3e;
+  --temp: #e23e3e;
   --hum: #4c8fd6;
   --press: #8a7bc8;
 
   --sidebar: oklch(1 0 0 / 0.92);
   --sidebar-foreground: #1d2536;
-  --sidebar-primary: #d93a3a;
+  --sidebar-primary: #e23e3e;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: oklch(0.62 0.19 27 / 0.1);
-  --sidebar-accent-foreground: #b42f2f;
+  --sidebar-accent-foreground: #c93333;
   --sidebar-border: oklch(0.28 0.03 255 / 0.12);
-  --sidebar-ring: #d93a3a;
+  --sidebar-ring: #e23e3e;
 }
 
 .dark {
+  --ink: #e9eef6;
+  --ink-soft: #93a1b5;
   --background: #0f1828;
   --foreground: #e9eef6;
-  --card: oklch(0.245 0.03 255 / 0.62);
+  --card: #16213a;
   --card-foreground: #e9eef6;
-  --popover: oklch(0.19 0.03 255 / 0.97);
+  --popover: #131d33;
   --popover-foreground: #e9eef6;
   --primary: #f0655c;
   --primary-foreground: #ffffff;
@@ -130,7 +137,7 @@
   --chart-3: #a99be0;
   --chart-4: #f0be6a;
   --chart-5: #5cc4ab;
-  --sun: #f2b76a;
+  --sun: #f0655c;
   --temp: #f0705c;
   --hum: #6ba8e8;
   --press: #a99be0;
@@ -146,8 +153,9 @@
 
 /* Accent theme variants (admin appearance settings) */
 html[data-accent="coral"] {
-  --primary: #d93a3a;
-  --ring: #d93a3a;
+  --primary: #e23e3e;
+  --ring: #e23e3e;
+  --sun: #e23e3e;
 }
 html.dark[data-accent="coral"] {
   --primary: #f0655c;
@@ -217,22 +225,15 @@ html.dark[data-accent="green"] {
   }
 }
 
-/* ---------- Sky shell (public pages) ---------- */
+/* ---------- Sky shell (public pages) ----------
+   Reference: a very pale, uniform sky gradient running behind
+   everything, soft blurred cloud blobs near the top. */
 .sky-shell {
   min-height: 100dvh;
   background:
-    radial-gradient(
-      120% 65% at 82% -12%,
-      oklch(0.87 0.065 250 / 0.5),
-      transparent 62%
-    ),
-    linear-gradient(
-      180deg,
-      #9cc2e6 0%,
-      #bed7ec 24%,
-      #e2edf6 56%,
-      #f4f0e9 100%
-    );
+    radial-gradient(90% 42% at 78% -6%, rgba(255, 255, 255, 0.75), transparent 70%),
+    radial-gradient(70% 34% at 12% 8%, rgba(255, 255, 255, 0.5), transparent 72%),
+    linear-gradient(180deg, #eaf2fa 0%, #e2eef8 45%, #d9e8f5 100%);
   background-attachment: fixed;
 }
 .dark .sky-shell {
@@ -252,31 +253,41 @@ html.dark[data-accent="green"] {
   background-attachment: fixed;
 }
 
-/* ---------- Frosted surfaces ---------- */
+/* ---------- Frosted chrome (header / floating bars only) ---------- */
 .glass {
-  background: oklch(1 0 0 / 0.62);
+  background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid oklch(1 0 0 / 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.6);
 }
 .dark .glass {
   background: oklch(0.2 0.03 255 / 0.6);
   border-color: oklch(1 0 0 / 0.1);
 }
-.card-glass {
+
+/* ---------- Reference card ----------
+   Opaque white, ~20px radius, hairline-free, very soft shadow
+   (0 8px 24px rgba(27,37,89,0.06) per the Dribbble spec). */
+.card-glass,
+.card-flat {
   background: var(--card);
-  backdrop-filter: blur(18px) saturate(1.35);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border: none;
 }
 .shadow-soft {
-  box-shadow:
-    0 14px 36px -18px oklch(0.3 0.05 255 / 0.35),
-    0 2px 8px -4px oklch(0.3 0.05 255 / 0.18);
+  box-shadow: 0 8px 24px rgba(27, 37, 89, 0.06);
 }
 .dark .shadow-soft {
   box-shadow:
     0 14px 36px -18px oklch(0.05 0.02 260 / 0.8),
     0 2px 8px -4px oklch(0.05 0.02 260 / 0.5);
+}
+
+/* Hairline divider used inside metric cells / list rows */
+.hairline {
+  border-color: rgba(27, 37, 89, 0.08);
+}
+.dark .hairline {
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 /* ============================================================

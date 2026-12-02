@@ -60,7 +60,7 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#9CC2E6" },
+    { media: "(prefers-color-scheme: light)", color: "#EAF2FA" },
     { media: "(prefers-color-scheme: dark)", color: "#060C18" },
   ],
 };
@@ -88,8 +88,8 @@ export default async function RootLayout({
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <ViewportGuard />
