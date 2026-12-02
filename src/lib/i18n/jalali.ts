@@ -231,6 +231,12 @@ export function formatJalaliLong(
   return `${WEEKDAY_FROM_INDEX[j.weekdayIndex]} ${base}`;
 }
 
+/** e.g. «۱۱ آذر» (Persian digits) */
+export function formatJalaliDayMonth(date: Date, timeZone = "Asia/Tehran"): string {
+  const j = dateToJalaliParts(date, timeZone);
+  return fa(`${j.jd} ${JALALI_MONTHS[j.jm - 1]}`);
+}
+
 /** e.g. «۱۴۰۵/۰۹/۱۱ - ۲۰:۳۰» (Persian digits) */
 export function formatJalaliDateTime(
   date: Date,

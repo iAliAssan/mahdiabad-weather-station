@@ -6,13 +6,11 @@ import {
   Area,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Segmented } from "@/components/ui/segmented";
 import { faNumber } from "@/lib/i18n/format";
 import { formatTimeOnly, formatJalaliDate } from "@/lib/i18n/jalali";
 
@@ -32,43 +30,22 @@ const RANGES: { key: Range; label: string }[] = [
   { key: "30d", label: "۱ ماه" },
 ];
 
-const METRICS: { key: Metric; label: string; unit: string; color: string; icon: React.ReactNode }[] = [
-  {
-    key: "temperature",
-    label: "دما",
-    unit: "°C",
-    color: "var(--temp)",
-    icon: (
-      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={2.4} className="h-3.5 w-3.5" aria-hidden>
-        <path d="M20 28V10a4 4 0 0 1 8 0v18a8 8 0 1 1-8 0z" />
-      </svg>
-    ),
-  },
-  {
-    key: "humidity",
-    label: "رطوبت",
-    unit: "٪",
-    color: "var(--hum)",
-    icon: (
-      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={2.4} className="h-3.5 w-3.5" aria-hidden>
-        <path d="M24 6s12 13.5 12 22a12 12 0 0 1-24 0c0-8.5 12-22 12-22z" />
-      </svg>
-    ),
-  },
-  {
-    key: "pressure",
-    label: "فشار",
-    unit: "hPa",
-    color: "var(--press)",
-    icon: (
-      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={2.4} className="h-3.5 w-3.5" aria-hidden>
-        <path d="M8 34a16 16 0 1 1 32 0" />
-        <path d="M24 34l8-9" />
-      </svg>
-    ),
-  },
+const METRICS: {
+  key: Metric;
+  label: string;
+  unit: string;
+  color: string;
+}[] = [
+  { key: "temperature", label: "دما", unit: "°C", color: "var(--temp)" },
+  { key: "humidity", label: "رطوبت", unit: "٪", color: "var(--hum)" },
+  { key: "pressure", label: "فشار", unit: "hPa", color: "var(--press)" },
 ];
 
+/**
+ * Measurement charts — reference chart style: smooth accent-coloured
+ * area line with a soft gradient fill, no gridlines, minimal axes.
+ * Data comes exclusively from the local station (AHT20 / BMP280).
+ */
 export function WeatherCharts({ initial }: { initial: { range: Range; series: Point[] } }) {
   const [range, setRange] = useState<Range>(initial.range);
   const [metric, setMetric] = useState<Metric>("temperature");
@@ -121,7 +98,7 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
   const hasData = data.some((d) => d[metric] !== null);
 
   return (
-    <section aria-labelledby="charts-title">
+    <section aria-labelledby="charts-title" className="rise-in">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="charts-title" className="text-base font-bold">
           نمودارهای اندازه‌گیری
@@ -131,36 +108,29 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
         </span>
       </div>
 
-      <Card className="rounded-2xl border-border/70 p-4 shadow-sm sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value={metric} onValueChange={(v) => setMetric(v as Metric)}>
-            <TabsList className="h-9">
-              {METRICS.map((m) => (
-                <TabsTrigger key={m.key} value={m.key} className="gap-1.5 px-3 text-xs">
-                  {m.icon}
-                  {m.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-          <Tabs value={range} onValueChange={(v) => setRange(v as Range)}>
-            <TabsList className="h-9">
-              {RANGES.map((r) => (
-                <TabsTrigger key={r.key} value={r.key} className="px-3 text-xs">
-                  {r.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+      <div className="card-glass min-w-0 rounded-3xl border border-white/40 p-3 shadow-soft dark:border-white/10 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <Segmented
+            ariaLabel="انتخاب سنجه"
+            value={metric}
+            onChange={(v) => setMetric(v as Metric)}
+            options={METRICS.map((m) => ({ key: m.key, label: m.label }))}
+          />
+          <Segmented
+            ariaLabel="انتخاب بازه زمانی"
+            value={range}
+            onChange={(v) => setRange(v as Range)}
+            options={RANGES}
+          />
         </div>
 
-        <div className="mt-4 h-64 sm:h-72" dir="ltr">
+        <div className="mt-4 h-52 w-full min-w-0 sm:h-64" dir="ltr">
           {loading ? (
             <div className="flex h-full items-end gap-1 px-2 pb-8" aria-hidden>
               {Array.from({ length: 24 }).map((_, i) => (
                 <Skeleton
                   key={i}
-                  className="w-full"
+                  className="w-full rounded-t-md"
                   style={{ height: `${20 + Math.abs(Math.sin(i / 3)) * 60}%` }}
                 />
               ))}
@@ -176,20 +146,19 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <AreaChart data={data} margin={{ top: 8, right: 6, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id={`fill-${metric}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={meta.color} stopOpacity={0.28} />
+                    <stop offset="0%" stopColor={meta.color} stopOpacity={0.3} />
                     <stop offset="100%" stopColor={meta.color} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="label"
                   tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
-                  minTickGap={28}
+                  minTickGap={32}
                   reversed
                 />
                 <YAxis
@@ -197,17 +166,18 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
                   tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
-                  width={44}
+                  width={42}
                   orientation="right"
                 />
                 <Tooltip
+                  cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
                   contentStyle={{
-                    background: "var(--card)",
+                    background: "var(--popover)",
                     border: "1px solid var(--border)",
-                    borderRadius: 12,
+                    borderRadius: 14,
                     fontSize: 12,
-                    color: "var(--card-foreground)",
-                    boxShadow: "0 4px 16px rgb(0 0 0 / 0.08)",
+                    color: "var(--popover-foreground)",
+                    boxShadow: "0 8px 24px rgb(10 30 60 / 0.14)",
                   }}
                   labelStyle={{ color: "var(--muted-foreground)", fontSize: 11 }}
                   formatter={(value) => [
@@ -219,22 +189,22 @@ export function WeatherCharts({ initial }: { initial: { range: Range; series: Po
                   type="monotone"
                   dataKey={metric}
                   stroke={meta.color}
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   fill={`url(#fill-${metric})`}
                   connectNulls
                   dot={false}
-                  activeDot={{ r: 4, strokeWidth: 0 }}
+                  activeDot={{ r: 4.5, strokeWidth: 0 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           )}
         </div>
         {error ? (
-          <p className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <p className="mt-3 rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {error}
           </p>
         ) : null}
-      </Card>
+      </div>
     </section>
   );
 }

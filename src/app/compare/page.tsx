@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { WeatherIcon } from "@/components/weather/weather-icons";
+import { PublicShell } from "@/components/layout/public-shell";
+import { WeatherGlyph } from "@/components/weather/weather-icons";
 import { faNumber, faRelativeTime } from "@/lib/i18n/format";
 import { getComparison } from "@/lib/services/comparison";
 import { getSettings } from "@/lib/services/settings";
@@ -19,53 +16,55 @@ export const metadata: Metadata = {
 
 export default async function ComparePage() {
   const [settings, result] = await Promise.all([getSettings(), getComparison()]);
-  const tz = settings.stationTimezone;
 
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
-        <div className="mb-5">
-          <h1 className="text-xl font-black">مقایسه آب‌وهوای مناطق اطراف</h1>
-          <p className="mt-1 text-xs leading-6 text-muted-foreground">
-            داده‌های مهدی‌آباد از اندازه‌گیری ایستگاه محلی و داده سایر مناطق از پیش‌بینی
-            مدل هواشناسی Open-Meteo دریافت می‌شود؛ منبع هر داده مشخص است.
-          </p>
-        </div>
+    <PublicShell>
+      <div className="min-w-0">
+        <h1 className="text-xl font-black">مقایسه آب‌وهوای مناطق اطراف</h1>
+        <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+          داده‌های مهدی‌آباد از اندازه‌گیری ایستگاه محلی و داده سایر مناطق از پیش‌بینی
+          مدل هواشناسی Open-Meteo دریافت می‌شود؛ منبع هر داده مشخص است.
+        </p>
 
         {result.allStale && result.available ? (
-          <p className="mb-4 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs leading-6 text-amber-700 dark:text-amber-400">
-            سرویس پیش‌بینی موقتاً در دسترس نیست؛ آخرین داده معتبر کش‌شده نمایش داده می‌شود.
+          <p className="mt-4 rounded-xl bg-amber-400/12 px-3 py-2 text-xs leading-6 text-amber-700 dark:text-amber-400">
+            سرویس پیش‌بینی موقتاً در دسترس نیست؛ آخرین داده معتبر کش‌شده نمایش داده
+            می‌شود.
           </p>
         ) : null}
 
         {/* Mobile: cards */}
-        <div className="grid gap-3 sm:hidden">
+        <div className="mt-5 grid gap-3 sm:hidden">
           {result.rows.map((row) => (
-            <Card key={row.key} className="rounded-2xl border-border/70 p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold">{row.name}</span>
+            <div
+              key={row.key}
+              className="card-glass rounded-3xl border border-white/40 p-4 shadow-soft dark:border-white/10"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-bold">{row.name}</span>
                   {row.isStation ? (
-                    <Badge variant="secondary" className="text-[9px]">ایستگاه محلی</Badge>
+                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary">
+                      ایستگاه محلی
+                    </span>
                   ) : (
-                    <Badge variant="outline" className="text-[9px] font-normal text-muted-foreground">
+                    <span className="shrink-0 rounded-full bg-white/50 px-2 py-0.5 text-[9px] text-muted-foreground dark:bg-white/10">
                       Open-Meteo
-                    </Badge>
+                    </span>
                   )}
                 </div>
                 {row.stale ? (
-                  <Badge variant="outline" className="border-amber-400/50 text-[9px] text-amber-600">
+                  <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-400">
                     کش‌شده
-                  </Badge>
+                  </span>
                 ) : null}
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="mt-3 grid min-w-0 grid-cols-3 gap-2 text-center">
                 <Cell label="دما" value={row.temperature === null ? "—" : `${faNumber(row.temperature, 1)}°`} />
                 <Cell label="رطوبت" value={row.humidity === null ? "—" : `${faNumber(row.humidity, 0)}٪`} />
                 <Cell
                   label="فشار"
-                  value={row.pressure === null ? "—" : `${faNumber(row.pressure, 0)}`}
+                  value={row.pressure === null ? "—" : faNumber(row.pressure, 0)}
                 />
                 <Cell
                   label="آسمان"
@@ -83,16 +82,16 @@ export default async function ComparePage() {
                 />
               </div>
               <p className="mt-3 text-[10px] text-muted-foreground">{row.sourceLabel}</p>
-            </Card>
+            </div>
           ))}
         </div>
 
         {/* Desktop: table */}
-        <Card className="hidden overflow-hidden rounded-2xl border-border/70 shadow-sm sm:block">
-          <div className="overflow-x-auto scroll-thin">
-            <table className="w-full text-sm">
+        <div className="card-glass mt-5 hidden overflow-hidden rounded-3xl border border-white/40 shadow-soft dark:border-white/10 sm:block">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-border/60 bg-muted/40 text-[11px] text-muted-foreground">
+                <tr className="border-b border-white/40 bg-white/30 text-[11px] text-muted-foreground dark:border-white/10 dark:bg-white/[0.04]">
                   <th className="px-4 py-3 text-right font-medium">منطقه</th>
                   <th className="px-4 py-3 text-right font-medium">دما</th>
                   <th className="px-4 py-3 text-right font-medium">رطوبت</th>
@@ -108,15 +107,15 @@ export default async function ComparePage() {
                   return (
                     <tr
                       key={row.key}
-                      className="border-b border-border/40 last:border-0 hover:bg-muted/30"
+                      className="border-b border-white/30 last:border-0 hover:bg-white/30 dark:border-white/[0.06] dark:hover:bg-white/[0.05]"
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <span className="font-bold">{row.name}</span>
                           {row.stale ? (
-                            <Badge variant="outline" className="border-amber-400/50 text-[9px] text-amber-600">
+                            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-400">
                               کش‌شده
-                            </Badge>
+                            </span>
                           ) : null}
                         </div>
                       </td>
@@ -134,12 +133,10 @@ export default async function ComparePage() {
                           <span className="text-muted-foreground">—</span>
                         ) : (
                           <span className="flex items-center gap-2">
-                            <span className="text-primary/80">
-                              <WeatherIcon
-                                iconKey={resolveIconKey(cond, true)}
-                                className="h-6 w-6"
-                              />
-                            </span>
+                            <WeatherGlyph
+                              iconKey={resolveIconKey(cond, true)}
+                              className="h-6 w-6"
+                            />
                             {row.skyCondition ?? "—"}
                           </span>
                         )}
@@ -150,12 +147,15 @@ export default async function ComparePage() {
                           : `${faNumber(row.windSpeed, 0)} km/h`}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge
-                          variant={row.isStation ? "secondary" : "outline"}
-                          className="text-[10px] font-normal"
+                        <span
+                          className={
+                            row.isStation
+                              ? "rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary"
+                              : "rounded-full bg-white/50 px-2 py-0.5 text-[10px] text-muted-foreground dark:bg-white/10"
+                          }
                         >
                           {row.sourceLabel}
-                        </Badge>
+                        </span>
                       </td>
                     </tr>
                   );
@@ -163,7 +163,7 @@ export default async function ComparePage() {
               </tbody>
             </table>
           </div>
-        </Card>
+        </div>
 
         <p className="mt-4 text-[11px] leading-6 text-muted-foreground">
           منبع داده مناطق اطراف:{" "}
@@ -171,7 +171,7 @@ export default async function ComparePage() {
             href={OPEN_METEO_ATTRIBUTION.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className="font-medium text-primary hover:underline"
           >
             {OPEN_METEO_ATTRIBUTION.name}
           </a>{" "}
@@ -181,17 +181,16 @@ export default async function ComparePage() {
             ? ` آخرین به‌روزرسانی پیش‌بینی‌ها: ${faRelativeTime(new Date(result.fetchedAt))}.`
             : ""}
         </p>
-      </main>
-      <SiteFooter />
-    </>
+      </div>
+    </PublicShell>
   );
 }
 
 function Cell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-muted/50 px-2 py-2">
+    <div className="min-w-0 rounded-xl bg-white/35 px-2 py-2 dark:bg-white/[0.05]">
       <div className="text-[10px] text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-xs font-bold tabular-nums">{value}</div>
+      <div className="mt-0.5 truncate text-xs font-bold tabular-nums">{value}</div>
     </div>
   );
 }

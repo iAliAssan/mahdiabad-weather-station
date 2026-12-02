@@ -56,7 +56,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   showComparison: true,
   showCharts: true,
   showAbout: true,
-  accent: "teal",
+  accent: "coral",
   homeHeroText: "وضعیت لحظه‌ای آب‌وهوای مهدی‌آباد",
 };
 
@@ -134,7 +134,7 @@ function coerce(raw: Record<string, string>): SiteSettings {
     }
   }
   // constrain accent to the design system
-  if (!ALLOWED_ACCENTS.includes(out.accent)) out.accent = "teal";
+  if (!ALLOWED_ACCENTS.includes(out.accent)) out.accent = "coral";
   return out;
 }
 

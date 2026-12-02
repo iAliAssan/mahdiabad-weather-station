@@ -102,7 +102,7 @@ export const MAX_FORECAST_CACHE_TTL_MINUTES = 360;
 export const SESSION_TTL_HOURS = 12;
 
 /** Allowed accent themes (appearance is constrained to the design system) */
-export const ALLOWED_ACCENTS = ["teal", "cyan", "amber", "green"] as const;
+export const ALLOWED_ACCENTS = ["coral", "teal", "cyan", "amber", "green"] as const;
 export type AccentTheme = (typeof ALLOWED_ACCENTS)[number];
 
 /** Device ingestion limits */

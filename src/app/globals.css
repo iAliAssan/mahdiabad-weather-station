@@ -48,235 +48,410 @@
   --radius-2xl: calc(var(--radius) + 10px);
 }
 
+/*
+ * ============================================================
+ * Design system — "Weatherly" reference
+ * (dribbble.com/shots/27794272-Weather-App-Real-Time-Weather-Insights)
+ * Soft sky gradient page, glassy white cards floating over it,
+ * coral accent (#D93A3A), generous 16–24px radii, bold numerals.
+ * ============================================================
+ */
+
 :root {
-  --radius: 0.75rem;
-  /* Warm off-white base — evokes the Hormozgan landscape */
-  --background: oklch(0.977 0.004 85);
-  --foreground: oklch(0.245 0.012 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.245 0.012 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.245 0.012 60);
-  /* Primary: deep teal (configurable accent via html[data-accent]) */
-  --primary: oklch(0.51 0.075 185);
-  --primary-foreground: oklch(0.985 0.005 85);
-  --secondary: oklch(0.955 0.008 85);
-  --secondary-foreground: oklch(0.32 0.02 60);
-  --muted: oklch(0.955 0.008 85);
-  --muted-foreground: oklch(0.52 0.015 65);
-  --accent: oklch(0.94 0.025 185);
-  --accent-foreground: oklch(0.33 0.05 185);
-  --destructive: oklch(0.577 0.215 25);
-  --border: oklch(0.912 0.008 80);
-  --input: oklch(0.912 0.008 80);
-  --ring: oklch(0.51 0.075 185);
-  /* Chart palette: temperature=amber, humidity=teal, pressure=slate */
-  --chart-1: oklch(0.74 0.15 70);
-  --chart-2: oklch(0.62 0.1 185);
-  --chart-3: oklch(0.55 0.03 250);
-  --chart-4: oklch(0.8 0.12 85);
-  --chart-5: oklch(0.65 0.18 30);
-  --sun: oklch(0.8 0.15 80);
-  --temp: oklch(0.72 0.15 55);
-  --hum: oklch(0.62 0.1 200);
-  --press: oklch(0.52 0.03 260);
-  --sidebar: oklch(0.985 0.004 85);
-  --sidebar-foreground: oklch(0.245 0.012 60);
-  --sidebar-primary: oklch(0.51 0.075 185);
-  --sidebar-primary-foreground: oklch(0.985 0.005 85);
-  --sidebar-accent: oklch(0.94 0.025 185);
-  --sidebar-accent-foreground: oklch(0.33 0.05 185);
-  --sidebar-border: oklch(0.912 0.008 80);
-  --sidebar-ring: oklch(0.51 0.075 185);
+  --radius: 1.25rem;
+
+  /* Flat fallback background (admin panel & chrome) */
+  --background: #edf2f8;
+  --foreground: #1d2536;
+
+  /* Glassy cards over the sky gradient */
+  --card: oklch(1 0 0 / 0.78);
+  --card-foreground: #1d2536;
+  --popover: oklch(1 0 0 / 0.97);
+  --popover-foreground: #1d2536;
+
+  /* Coral accent — the reference's active pill / link / chart color */
+  --primary: #d93a3a;
+  --primary-foreground: #ffffff;
+
+  --secondary: oklch(1 0 0 / 0.55);
+  --secondary-foreground: #3c4a60;
+  --muted: oklch(1 0 0 / 0.55);
+  --muted-foreground: #66748b;
+  --accent: oklch(0.62 0.19 27 / 0.1);
+  --accent-foreground: #b42f2f;
+  --destructive: #d93a3a;
+  --border: oklch(1 0 0 / 0.55);
+  --input: oklch(0.28 0.03 255 / 0.16);
+  --ring: #d93a3a;
+
+  /* Chart palette: temperature = coral (reference chart color) */
+  --chart-1: #e04e39;
+  --chart-2: #4c8fd6;
+  --chart-3: #8a7bc8;
+  --chart-4: #e8a33d;
+  --chart-5: #47b39a;
+  --sun: #f2a65a;
+  --temp: #e04e39;
+  --hum: #4c8fd6;
+  --press: #8a7bc8;
+
+  --sidebar: oklch(1 0 0 / 0.92);
+  --sidebar-foreground: #1d2536;
+  --sidebar-primary: #d93a3a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: oklch(0.62 0.19 27 / 0.1);
+  --sidebar-accent-foreground: #b42f2f;
+  --sidebar-border: oklch(0.28 0.03 255 / 0.12);
+  --sidebar-ring: #d93a3a;
 }
 
 .dark {
-  --background: oklch(0.185 0.01 70);
-  --foreground: oklch(0.93 0.008 85);
-  --card: oklch(0.225 0.012 70);
-  --card-foreground: oklch(0.93 0.008 85);
-  --popover: oklch(0.225 0.012 70);
-  --popover-foreground: oklch(0.93 0.008 85);
-  --primary: oklch(0.72 0.1 185);
-  --primary-foreground: oklch(0.18 0.02 70);
-  --secondary: oklch(0.27 0.012 70);
-  --secondary-foreground: oklch(0.88 0.008 85);
-  --muted: oklch(0.27 0.012 70);
-  --muted-foreground: oklch(0.68 0.012 80);
-  --accent: oklch(0.3 0.035 185);
-  --accent-foreground: oklch(0.85 0.05 185);
-  --destructive: oklch(0.65 0.19 25);
-  --border: oklch(0.3 0.012 70);
-  --input: oklch(0.3 0.012 70);
-  --ring: oklch(0.72 0.1 185);
-  --chart-1: oklch(0.78 0.14 70);
-  --chart-2: oklch(0.68 0.1 190);
-  --chart-3: oklch(0.65 0.03 250);
-  --chart-4: oklch(0.82 0.12 85);
-  --chart-5: oklch(0.7 0.17 30);
-  --sun: oklch(0.82 0.14 80);
-  --temp: oklch(0.76 0.14 55);
-  --hum: oklch(0.66 0.1 200);
-  --press: oklch(0.64 0.03 260);
-  --sidebar: oklch(0.21 0.012 70);
-  --sidebar-foreground: oklch(0.93 0.008 85);
-  --sidebar-primary: oklch(0.72 0.1 185);
-  --sidebar-primary-foreground: oklch(0.18 0.02 70);
-  --sidebar-accent: oklch(0.3 0.035 185);
-  --sidebar-accent-foreground: oklch(0.85 0.05 185);
-  --sidebar-border: oklch(0.3 0.012 70);
-  --sidebar-ring: oklch(0.72 0.1 185);
+  --background: #0f1828;
+  --foreground: #e9eef6;
+  --card: oklch(0.245 0.03 255 / 0.62);
+  --card-foreground: #e9eef6;
+  --popover: oklch(0.19 0.03 255 / 0.97);
+  --popover-foreground: #e9eef6;
+  --primary: #f0655c;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(1 0 0 / 0.08);
+  --secondary-foreground: #c9d4e4;
+  --muted: oklch(1 0 0 / 0.09);
+  --muted-foreground: #93a1b5;
+  --accent: oklch(0.7 0.16 27 / 0.16);
+  --accent-foreground: #f4938b;
+  --destructive: #f0655c;
+  --border: oklch(1 0 0 / 0.12);
+  --input: oklch(1 0 0 / 0.16);
+  --ring: #f0655c;
+  --chart-1: #f0705c;
+  --chart-2: #6ba8e8;
+  --chart-3: #a99be0;
+  --chart-4: #f0be6a;
+  --chart-5: #5cc4ab;
+  --sun: #f2b76a;
+  --temp: #f0705c;
+  --hum: #6ba8e8;
+  --press: #a99be0;
+  --sidebar: oklch(0.21 0.03 255 / 0.92);
+  --sidebar-foreground: #e9eef6;
+  --sidebar-primary: #f0655c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: oklch(0.7 0.16 27 / 0.16);
+  --sidebar-accent-foreground: #f4938b;
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-ring: #f0655c;
 }
 
 /* Accent theme variants (admin appearance settings) */
+html[data-accent="coral"] {
+  --primary: #d93a3a;
+  --ring: #d93a3a;
+}
+html.dark[data-accent="coral"] {
+  --primary: #f0655c;
+}
+html[data-accent="teal"] {
+  --primary: #0f7d7d;
+  --ring: #0f7d7d;
+}
+html.dark[data-accent="teal"] {
+  --primary: #3db8b4;
+}
 html[data-accent="cyan"] {
-  --primary: oklch(0.55 0.09 210);
-  --ring: oklch(0.55 0.09 210);
-}
-html[data-accent="amber"] {
-  --primary: oklch(0.62 0.13 65);
-  --ring: oklch(0.62 0.13 65);
-}
-html[data-accent="green"] {
-  --primary: oklch(0.52 0.11 150);
-  --ring: oklch(0.52 0.11 150);
+  --primary: #1a7fd4;
+  --ring: #1a7fd4;
 }
 html.dark[data-accent="cyan"] {
-  --primary: oklch(0.75 0.1 210);
+  --primary: #5fb0f5;
+}
+html[data-accent="amber"] {
+  --primary: #d98417;
+  --ring: #d98417;
 }
 html.dark[data-accent="amber"] {
-  --primary: oklch(0.78 0.12 65);
+  --primary: #f5a623;
+}
+html[data-accent="green"] {
+  --primary: #2e8b57;
+  --ring: #2e8b57;
 }
 html.dark[data-accent="green"] {
-  --primary: oklch(0.72 0.12 150);
+  --primary: #58c084;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    min-width: 0;
   }
   html {
     scroll-behavior: smooth;
+    /* Hard guarantee: the page itself never scrolls sideways.
+       (clip — unlike hidden — does not create a scroll container,
+       so sticky positioning keeps working.) */
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-dastkhat), "Dastkhat", "Tahoma", sans-serif;
     letter-spacing: 0;
+    overflow-x: clip;
+    /* App-like touch behaviour: no double-tap zoom, no tap highlight,
+       no rubber-band vertical overscroll. Pinch zoom is disabled via
+       the viewport meta + ViewportGuard; a future gallery lightbox can
+       opt out locally with its own touch-action rules. */
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
   }
   ::selection {
-    background: color-mix(in oklch, var(--primary) 25%, transparent);
+    background: color-mix(in srgb, var(--primary) 25%, transparent);
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
   }
 }
 
-/* ---------- Weather icon animations (lightweight, CSS-only) ---------- */
-@keyframes sun-spin {
+/* ---------- Sky shell (public pages) ---------- */
+.sky-shell {
+  min-height: 100dvh;
+  background:
+    radial-gradient(
+      120% 65% at 82% -12%,
+      oklch(0.87 0.065 250 / 0.5),
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      #9cc2e6 0%,
+      #bed7ec 24%,
+      #e2edf6 56%,
+      #f4f0e9 100%
+    );
+  background-attachment: fixed;
+}
+.dark .sky-shell {
+  background:
+    radial-gradient(
+      110% 60% at 80% -10%,
+      oklch(0.38 0.09 265 / 0.55),
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      #060c18 0%,
+      #0c1628 32%,
+      #131f36 66%,
+      #1a2842 100%
+    );
+  background-attachment: fixed;
+}
+
+/* ---------- Frosted surfaces ---------- */
+.glass {
+  background: oklch(1 0 0 / 0.62);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid oklch(1 0 0 / 0.55);
+}
+.dark .glass {
+  background: oklch(0.2 0.03 255 / 0.6);
+  border-color: oklch(1 0 0 / 0.1);
+}
+.card-glass {
+  background: var(--card);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+.shadow-soft {
+  box-shadow:
+    0 14px 36px -18px oklch(0.3 0.05 255 / 0.35),
+    0 2px 8px -4px oklch(0.3 0.05 255 / 0.18);
+}
+.dark .shadow-soft {
+  box-shadow:
+    0 14px 36px -18px oklch(0.05 0.02 260 / 0.8),
+    0 2px 8px -4px oklch(0.05 0.02 260 / 0.5);
+}
+
+/* ============================================================
+ * Weather scene animations
+ * Every animated element keeps its transform inside the SVG
+ * viewBox, so no animation can ever create page overflow.
+ * Rotations use transform-box: fill-box (rotate around the
+ * element's own centre) — never around the viewBox origin.
+ * ============================================================ */
+
+/* Sun rays — slow, subtle spin around their own centre */
+.ws-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-ray-spin 48s linear infinite;
+}
+@keyframes ws-ray-spin {
   to {
     transform: rotate(360deg);
   }
 }
-@keyframes sun-pulse {
+
+/* Sun breathing glow */
+.ws-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-glow 7s ease-in-out infinite;
+}
+@keyframes ws-glow {
   0%,
   100% {
-    opacity: 1;
+    opacity: 0.55;
+    transform: scale(1);
   }
   50% {
-    opacity: 0.75;
+    opacity: 0.85;
+    transform: scale(1.06);
   }
 }
-@keyframes drift {
+
+/* Clouds — slow horizontal drift only */
+.ws-cloud-a {
+  animation: ws-drift 11s ease-in-out infinite;
+}
+.ws-cloud-b {
+  animation: ws-drift 14s ease-in-out infinite reverse;
+}
+@keyframes ws-drift {
   0%,
   100% {
     transform: translateX(0);
   }
   50% {
-    transform: translateX(8%);
+    transform: translateX(7px);
   }
 }
-@keyframes drop-fall {
+
+/* Rain — drops fall STRAIGHT DOWN from the cloud bottom,
+   fade out near the ground, respawn staggered */
+.ws-drop {
+  animation: ws-rain 1.35s linear infinite;
+}
+@keyframes ws-rain {
   0% {
-    transform: translateY(-15%);
+    transform: translateY(0);
     opacity: 0;
   }
-  30% {
+  18% {
+    opacity: 1;
+  }
+  78% {
     opacity: 1;
   }
   100% {
-    transform: translateY(60%);
+    transform: translateY(30px);
     opacity: 0;
   }
 }
-@keyframes flash {
-  0%,
-  92%,
-  100% {
+
+/* Snow — gentle fall with a slight sway */
+.ws-flake {
+  animation: ws-snow 4.2s ease-in-out infinite;
+}
+@keyframes ws-snow {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  14% {
     opacity: 1;
   }
-  94%,
-  98% {
-    opacity: 0.25;
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(5px, 34px);
+    opacity: 0;
   }
 }
-@keyframes fog-move {
+
+/* Lightning — mostly visible, with an occasional subtle bright
+   flash + brief dim so it reads as distant lightning */
+.ws-bolt {
+  animation: ws-flash 7s linear infinite;
+  opacity: 0.85;
+}
+@keyframes ws-flash {
   0%,
+  83%,
+  93.5%,
   100% {
-    transform: translateX(-6%);
-    opacity: 0.7;
+    opacity: 0.85;
   }
-  50% {
-    transform: translateX(6%);
+  85% {
+    opacity: 0.2;
+  }
+  87% {
+    opacity: 1;
+  }
+  89% {
+    opacity: 0.35;
+  }
+  91% {
     opacity: 1;
   }
 }
 
-.wi-sun-core {
-  animation: sun-pulse 4s ease-in-out infinite;
+/* Fog — slow horizontal slide + opacity breathing */
+.ws-fog {
+  animation: ws-fog 9s ease-in-out infinite;
+}
+@keyframes ws-fog {
+  0%,
+  100% {
+    transform: translateX(-7px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateX(7px);
+    opacity: 0.95;
+  }
+}
+
+/* Stars — gentle twinkle */
+.ws-star {
+  transform-box: fill-box;
   transform-origin: center;
+  animation: ws-twinkle 3.8s ease-in-out infinite;
 }
-.wi-sun-rays {
-  animation: sun-spin 28s linear infinite;
-  transform-origin: center;
-}
-.wi-cloud {
-  animation: drift 7s ease-in-out infinite;
-}
-.wi-cloud-2 {
-  animation: drift 9s ease-in-out infinite reverse;
-}
-.wi-drop {
-  animation: drop-fall 1.6s ease-in infinite;
-}
-.wi-drop:nth-child(2) {
-  animation-delay: 0.5s;
-}
-.wi-drop:nth-child(3) {
-  animation-delay: 1s;
-}
-.wi-bolt {
-  animation: flash 5s linear infinite;
-}
-.wi-fog-line {
-  animation: fog-move 5s ease-in-out infinite;
-}
-.wi-snow {
-  animation: drop-fall 2.6s ease-in infinite;
-}
-.wi-snow:nth-child(2) {
-  animation-delay: 0.8s;
-}
-.wi-snow:nth-child(3) {
-  animation-delay: 1.6s;
+@keyframes ws-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wi-sun-core,
-  .wi-sun-rays,
-  .wi-cloud,
-  .wi-cloud-2,
-  .wi-drop,
-  .wi-bolt,
-  .wi-fog-line,
-  .wi-snow {
+  .ws-rays,
+  .ws-glow,
+  .ws-cloud-a,
+  .ws-cloud-b,
+  .ws-drop,
+  .ws-flake,
+  .ws-bolt,
+  .ws-fog,
+  .ws-star {
     animation: none !important;
+  }
+  .ws-bolt {
+    opacity: 0.9;
   }
   html {
     scroll-behavior: auto;
@@ -285,8 +460,8 @@ html.dark[data-accent="green"] {
 
 /* ---------- Custom scrollbars ---------- */
 .scroll-thin::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
+  height: 5px;
+  width: 5px;
 }
 .scroll-thin::-webkit-scrollbar-track {
   background: transparent;
@@ -303,11 +478,11 @@ html.dark[data-accent="green"] {
   scrollbar-width: none;
 }
 
-/* Subtle entrance for cards (respects reduced motion) */
+/* Subtle entrance for sections (respects reduced motion) */
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -315,7 +490,7 @@ html.dark[data-accent="green"] {
   }
 }
 .rise-in {
-  animation: rise-in 0.4s ease-out both;
+  animation: rise-in 0.45s ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
   .rise-in {

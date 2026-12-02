@@ -6,14 +6,12 @@ import {
   Area,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Segmented } from "@/components/ui/segmented";
 import {
   Table,
   TableBody,
@@ -71,6 +69,9 @@ const METRICS: { key: Metric; label: string; unit: string; color: string }[] = [
   { key: "humidity", label: "رطوبت", unit: "٪", color: "var(--hum)" },
   { key: "pressure", label: "فشار", unit: "hPa", color: "var(--press)" },
 ];
+
+const CARD =
+  "card-glass rounded-3xl border border-white/40 shadow-soft dark:border-white/10";
 
 export function HistoryExplorer({ timeZone }: { timeZone: string }) {
   const [from, setFrom] = useState<JalaliDateValue>(() => daysAgoJalali(6, timeZone));
@@ -145,9 +146,9 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5">
       {/* Range controls */}
-      <Card className="rounded-2xl border-border/70 p-4 shadow-sm">
+      <div className={`${CARD} p-4`}>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-36">
             <label className="mb-1.5 block text-[11px] text-muted-foreground">از تاریخ</label>
@@ -174,21 +175,36 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             />
           </div>
           <div className="flex gap-1.5">
-            <Button variant="outline" size="sm" className="h-10 text-[11px]" onClick={() => preset(0)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:border-white/10 dark:bg-white/10"
+              onClick={() => preset(0)}
+            >
               امروز
             </Button>
-            <Button variant="outline" size="sm" className="h-10 text-[11px]" onClick={() => preset(6)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:border-white/10 dark:bg-white/10"
+              onClick={() => preset(6)}
+            >
               ۷ روز
             </Button>
-            <Button variant="outline" size="sm" className="h-10 text-[11px]" onClick={() => preset(29)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10 border-white/50 bg-white/50 text-[11px] backdrop-blur dark:border-white/10 dark:bg-white/10"
+              onClick={() => preset(29)}
+            >
               ۳۰ روز
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="تعداد خوانش" value={summary ? faNumber(summary.count, 0) : "…"} />
         <Stat
           label="دمای کمینه / بیشینه"
@@ -223,33 +239,30 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
       </div>
 
       {/* Chart */}
-      <Card className="rounded-2xl border-border/70 p-4 shadow-sm sm:p-5">
+      <div className={`${CARD} p-4 sm:p-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-bold">نمودار بازه انتخابی</h3>
-          <Tabs value={metric} onValueChange={(v) => setMetric(v as Metric)}>
-            <TabsList className="h-9">
-              {METRICS.map((m) => (
-                <TabsTrigger key={m.key} value={m.key} className="px-3 text-xs">
-                  {m.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <Segmented
+            ariaLabel="انتخاب سنجه"
+            value={metric}
+            onChange={(v) => setMetric(v as Metric)}
+            options={METRICS.map((m) => ({ key: m.key, label: m.label }))}
+          />
         </div>
-        <div className="mt-4 h-60 sm:h-72" dir="ltr">
+        <div className="mt-4 h-60 w-full min-w-0 sm:h-72" dir="ltr">
           {loading ? (
             <div className="flex h-full items-end gap-1 px-2 pb-8" aria-hidden>
               {Array.from({ length: 20 }).map((_, i) => (
                 <Skeleton
                   key={i}
-                  className="w-full"
+                  className="w-full rounded-t-md"
                   style={{ height: `${25 + Math.abs(Math.cos(i / 2.5)) * 55}%` }}
                 />
               ))}
             </div>
           ) : series.length === 0 || series.every((p) => p[metric] === null) ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-              <Inbox className="h-8 w-8 text-muted-foreground/50" />
+              <Inbox className="h-8 w-8 text-muted-foreground/50" aria-hidden />
               <p className="text-sm font-bold text-muted-foreground">
                 داده‌ای برای این بازه ثبت نشده است
               </p>
@@ -259,14 +272,13 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <AreaChart data={series} margin={{ top: 8, right: 6, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id={`hist-${metric}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={meta.color} stopOpacity={0.28} />
+                    <stop offset="0%" stopColor={meta.color} stopOpacity={0.3} />
                     <stop offset="100%" stopColor={meta.color} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="label"
                   tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
@@ -280,17 +292,20 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                   tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
                   tickLine={false}
                   axisLine={false}
-                  width={44}
+                  width={42}
                   orientation="right"
                 />
                 <Tooltip
+                  cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
                   contentStyle={{
-                    background: "var(--card)",
+                    background: "var(--popover)",
                     border: "1px solid var(--border)",
-                    borderRadius: 12,
+                    borderRadius: 14,
                     fontSize: 12,
-                    color: "var(--card-foreground)",
+                    color: "var(--popover-foreground)",
+                    boxShadow: "0 8px 24px rgb(10 30 60 / 0.14)",
                   }}
+                  labelStyle={{ color: "var(--muted-foreground)", fontSize: 11 }}
                   formatter={(value) => [
                     typeof value === "number" ? `${faNumber(value, 1)} ${meta.unit}` : "—",
                     meta.label,
@@ -300,20 +315,21 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                   type="monotone"
                   dataKey={metric}
                   stroke={meta.color}
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   fill={`url(#hist-${metric})`}
                   connectNulls
                   dot={false}
+                  activeDot={{ r: 4.5, strokeWidth: 0 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           )}
         </div>
-      </Card>
+      </div>
 
       {/* Table */}
-      <Card className="overflow-hidden rounded-2xl border-border/70 shadow-sm">
-        <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+      <div className={`${CARD} overflow-hidden`}>
+        <div className="flex items-center justify-between border-b border-white/40 px-4 py-3 dark:border-white/10">
           <h3 className="text-sm font-bold">جدول خوانش‌ها</h3>
           <Button
             variant="ghost"
@@ -322,7 +338,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             onClick={() => setOrder(order === "desc" ? "asc" : "desc")}
             aria-label="تغییر ترتیب زمانی"
           >
-            <ArrowDownUp className="h-3.5 w-3.5" />
+            <ArrowDownUp className="h-3.5 w-3.5" aria-hidden />
             {order === "desc" ? "جدیدترین اول" : "قدیمی‌ترین اول"}
           </Button>
         </div>
@@ -331,7 +347,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
         ) : loading ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <Skeleton key={i} className="h-10 w-full rounded-xl" />
             ))}
           </div>
         ) : !data || data.data.items.length === 0 ? (
@@ -340,8 +356,8 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
           </p>
         ) : (
           <>
-            <div className="overflow-x-auto scroll-thin">
-              <Table>
+            <div className="w-full overflow-x-auto">
+              <Table className="min-w-[560px]">
                 <TableHeader>
                   <TableRow className="text-[11px]">
                     <TableHead className="text-right">زمان ثبت</TableHead>
@@ -374,7 +390,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                 </TableBody>
               </Table>
             </div>
-            <div className="flex items-center justify-between border-t border-border/60 px-4 py-3 text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between border-t border-white/40 px-4 py-3 text-[11px] text-muted-foreground dark:border-white/10">
               <span>
                 صفحه {faNumber(data.meta.page)} از {faNumber(totalPages)} — مجموع{" "}
                 {faNumber(data.meta.total)} خوانش
@@ -383,7 +399,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 text-[11px]"
+                  className="h-7 border-white/50 bg-white/50 text-[11px] dark:border-white/10 dark:bg-white/10"
                   disabled={page <= 1 || loading}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
@@ -392,7 +408,7 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 text-[11px]"
+                  className="h-7 border-white/50 bg-white/50 text-[11px] dark:border-white/10 dark:bg-white/10"
                   disabled={page >= totalPages || loading}
                   onClick={() => setPage((p) => p + 1)}
                 >
@@ -402,16 +418,16 @@ export function HistoryExplorer({ timeZone }: { timeZone: string }) {
             </div>
           </>
         )}
-      </Card>
+      </div>
     </div>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="rounded-xl border-border/70 p-3.5 shadow-sm">
+    <div className="card-glass rounded-2xl border border-white/40 p-3.5 shadow-soft dark:border-white/10">
       <div className="text-[11px] text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-bold tabular-nums">{value}</div>
-    </Card>
+    </div>
   );
 }

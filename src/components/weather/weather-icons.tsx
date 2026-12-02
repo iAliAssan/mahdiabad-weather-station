@@ -1,259 +1,638 @@
+"use client";
+
 /**
- * Custom weather icon set — minimal, consistent, stroke-based SVGs
- * (1.6px stroke, rounded caps) with very subtle CSS animations.
- * Animations respect prefers-reduced-motion (see globals.css).
+ * ============================================================
+ * Weather illustration system
+ * ------------------------------------------------------------
+ * Two layers:
+ *  • WeatherScene — the large hero illustration (layered SVG,
+ *    soft gradients, per-layer CSS animations).
+ *  • WeatherGlyph — compact static glyphs for forecast rows,
+ *    hourly strips and tables.
+ *
+ * Animation rules (see globals.css .ws-* classes):
+ *  - Rotations always use transform-box: fill-box so elements
+ *    spin around their OWN centre (never around the viewBox
+ *    origin — that was the "orbiting rays" bug).
+ *  - Rain falls STRAIGHT DOWN (translateY only), starting at
+ *    the cloud's bottom edge, fading out before the ground.
+ *  - Every animated element stays inside the SVG viewBox, so
+ *    animations can never create horizontal page overflow.
+ *  - prefers-reduced-motion disables all of them.
+ * ============================================================
  */
-import type { SVGProps } from "react";
+import type { CSSProperties } from "react";
 import type { WeatherIconKey } from "@/lib/weather-codes";
 
-type IconProps = SVGProps<SVGSVGElement> & { className?: string };
+/* ------------------------------------------------------------------ */
+/* Shared building blocks                                              */
+/* ------------------------------------------------------------------ */
 
-const base = (className?: string) => ({
-  viewBox: "0 0 48 48",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.6,
-  strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const,
-  className,
-  "aria-hidden": true,
-});
+type SvgProps = { className?: string; label?: string; style?: CSSProperties };
 
-export function SunIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <circle className="wi-sun-core" cx="24" cy="24" r="9" />
-      <g className="wi-sun-rays">
-        <path d="M24 6v4M24 38v4M6 24h4M38 24h4M11.3 11.3l2.8 2.8M33.9 33.9l2.8 2.8M36.7 11.3l-2.8 2.8M14.1 33.9l-2.8 2.8" />
-      </g>
-    </svg>
-  );
-}
-
-export function MoonIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M28 8a16 16 0 1 0 12 24A16.5 16.5 0 0 1 28 8z" />
-      <path d="M33 15h.01M38 22h.01M31 27h.01" strokeWidth={2.4} />
-    </svg>
-  );
-}
-
-export function CloudIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path
-        className="wi-cloud"
-        d="M14 36a8 8 0 0 1 .7-16A11 11 0 0 1 35.5 22 7.5 7.5 0 0 1 34.6 36H14z"
-      />
-    </svg>
-  );
-}
-
-export function PartlyDayIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <circle className="wi-sun-core" cx="32" cy="14" r="6.5" />
-      <g className="wi-sun-rays">
-        <path d="M32 3v2.5M43 14h-2.5M39.8 6.2l-1.8 1.8M43.6 21.8l-1.8-1.8" />
-      </g>
-      <path
-        className="wi-cloud"
-        d="M12 40a7 7 0 0 1 .6-14A9.5 9.5 0 0 1 30.7 28 6.5 6.5 0 0 1 30 40H12z"
-      />
-    </svg>
-  );
-}
-
-export function PartlyNightIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M34 6a10 10 0 1 0 7.5 15A10.3 10.3 0 0 1 34 6z" />
-      <path
-        className="wi-cloud"
-        d="M12 40a7 7 0 0 1 .6-14A9.5 9.5 0 0 1 30.7 28 6.5 6.5 0 0 1 30 40H12z"
-      />
-    </svg>
-  );
-}
-
-export function FogIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path
-        className="wi-cloud"
-        d="M14 26a7 7 0 0 1 .6-12A9 9 0 0 1 31 15a6 6 0 0 1-.7 11H14z"
-      />
-      <path className="wi-fog-line" d="M10 33h24M14 39h18" />
-    </svg>
-  );
-}
-
-export function DrizzleIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path
-        className="wi-cloud"
-        d="M14 28a7 7 0 0 1 .6-12A9 9 0 0 1 31 17a6 6 0 0 1-.7 11H14z"
-      />
-      <path className="wi-drop" d="M17 33.5v3" strokeWidth={2.2} />
-      <path className="wi-drop" d="M24 33.5v3" strokeWidth={2.2} />
-      <path className="wi-drop" d="M31 33.5v3" strokeWidth={2.2} />
-    </svg>
-  );
-}
-
-export function RainIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path
-        className="wi-cloud"
-        d="M14 26a7 7 0 0 1 .6-12A9 9 0 0 1 31 15a6 6 0 0 1-.7 11H14z"
-      />
-      <path className="wi-drop" d="M17 31.5l-2 6" strokeWidth={2.2} />
-      <path className="wi-drop" d="M24 31.5l-2 6" strokeWidth={2.2} />
-      <path className="wi-drop" d="M31 31.5l-2 6" strokeWidth={2.2} />
-    </svg>
-  );
-}
-
-export function ShowersIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path
-        className="wi-cloud"
-        d="M14 24a7 7 0 0 1 .6-12A9 9 0 0 1 31 13a6 6 0 0 1-.7 11H14z"
-      />
-      <path className="wi-drop" d="M16 29l-2.5 8M24 29l-2.5 8M32 29l-2.5 8" strokeWidth={2.2} />
-    </svg>
-  );
-}
-
-export function SnowIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path
-        className="wi-cloud"
-        d="M14 24a7 7 0 0 1 .6-12A9 9 0 0 1 31 13a6 6 0 0 1-.7 11H14z"
-      />
-      <g className="wi-snow" strokeWidth={2}>
-        <path d="M17 30.5v5M14.8 33h4.4" />
-      </g>
-      <g className="wi-snow" strokeWidth={2}>
-        <path d="M25 30.5v5M22.8 33h4.4" />
-      </g>
-      <g className="wi-snow" strokeWidth={2}>
-        <path d="M33 30.5v5M30.8 33h4.4" />
-      </g>
-    </svg>
-  );
-}
-
-export function ThunderIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path
-        className="wi-cloud"
-        d="M14 24a7 7 0 0 1 .6-12A9 9 0 0 1 31 13a6 6 0 0 1-.7 11H14z"
-      />
-      <path className="wi-bolt" d="M25 26l-5 8h5l-3 8 9-11h-5l3-5h-4z" strokeWidth={1.4} />
-    </svg>
-  );
-}
-
-export function SunriseIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M24 30v-14" />
-      <path d="M17.5 19.5L24 13l6.5 6.5" />
-      <path d="M8 34h6M34 34h6M12.7 22.7l3.5 3.5M34.5 26.2l3.5-3.5" />
-      <path d="M6 40h36" />
-    </svg>
-  );
-}
-
-export function SunsetIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M24 16v14" />
-      <path d="M17.5 23.5L24 30l6.5-6.5" />
-      <path d="M8 34h6M34 34h6M12.7 22.7l3.5 3.5M34.5 26.2l3.5-3.5" />
-      <path d="M6 40h36" />
-    </svg>
-  );
-}
-
-/** Small metric icons */
-export function ThermometerIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M20 28V10a4 4 0 0 1 8 0v18a8 8 0 1 1-8 0z" />
-      <path d="M24 14v12" strokeWidth={2.2} />
-    </svg>
-  );
-}
-
-export function DropletIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M24 6s12 13.5 12 22a12 12 0 0 1-24 0c0-8.5 12-22 12-22z" />
-    </svg>
-  );
-}
-
-export function GaugeIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M8 34a16 16 0 1 1 32 0" />
-      <path d="M24 34l8-9" strokeWidth={2.2} />
-      <circle cx="24" cy="34" r="2.4" />
-    </svg>
-  );
-}
-
-export function WindIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M6 18h22a5 5 0 1 0-5-5" />
-      <path d="M6 28h30a5 5 0 1 1-5 5" />
-      <path d="M6 23h14" />
-    </svg>
-  );
-}
-
-export function StationIcon({ className, ...p }: IconProps) {
-  return (
-    <svg {...base(className)} {...p}>
-      <path d="M24 42V22" />
-      <circle cx="24" cy="18" r="4" />
-      <path d="M16 26l-4-4M32 26l4-4" />
-      <path d="M10 42h28" />
-    </svg>
-  );
-}
-
-const ICONS: Record<WeatherIconKey, (p: IconProps) => React.JSX.Element> = {
-  "clear-day": SunIcon,
-  "clear-night": MoonIcon,
-  "partly-day": PartlyDayIcon,
-  "partly-night": PartlyNightIcon,
-  cloudy: CloudIcon,
-  fog: FogIcon,
-  drizzle: DrizzleIcon,
-  rain: RainIcon,
-  showers: ShowersIcon,
-  snow: SnowIcon,
-  thunder: ThunderIcon,
-};
-
-/** Render the icon for a WeatherIconKey. */
-export function WeatherIcon({
-  iconKey,
-  className,
+/** Warm gradient sun disc + glow + slowly spinning soft rays. */
+function Sun({
+  cx,
+  cy,
+  r = 30,
+  rays = true,
 }: {
-  iconKey: WeatherIconKey;
+  cx: number;
+  cy: number;
+  r?: number;
+  rays?: boolean;
+}) {
+  return (
+    <g transform={`translate(${cx} ${cy})`}>
+      {/* breathing glow */}
+      <circle
+        className="ws-glow"
+        r={r * 1.75}
+        fill="url(#sc-sun-glow)"
+      />
+      {rays ? (
+        <g className="ws-rays" stroke="#F2A65A" strokeWidth={r * 0.11} strokeLinecap="round" opacity={0.75}>
+          {Array.from({ length: 8 }).map((_, i) => (
+            <line
+              key={i}
+              x1={0}
+              y1={-r * 1.32}
+              x2={0}
+              y2={-r * 1.62}
+              transform={`rotate(${i * 45})`}
+            />
+          ))}
+        </g>
+      ) : null}
+      <circle r={r} fill="url(#sc-sun-core)" />
+    </g>
+  );
+}
+
+/** Crescent moon + glow. */
+function Moon({ cx, cy, r = 26 }: { cx: number; cy: number; r?: number }) {
+  const id = `sc-moonmask`;
+  return (
+    <g transform={`translate(${cx} ${cy})`}>
+      <circle className="ws-glow" r={r * 1.8} fill="url(#sc-moon-glow)" />
+      <mask id={id}>
+        <rect x={-r * 2} y={-r * 2} width={r * 4} height={r * 4} fill="white" />
+        <circle cx={r * 0.62} cy={-r * 0.42} r={r * 0.92} fill="black" />
+      </mask>
+      <circle r={r} fill="url(#sc-moon-core)" mask={`url(#${id})`} />
+    </g>
+  );
+}
+
+/** A twinkling 4-point star. */
+function Star({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path
+        className="ws-star"
+        style={{ animationDelay: `${delay}s` }}
+        d="M0 -5.2 Q1.3 -1.3 5.2 0 Q1.3 1.3 0 5.2 Q-1.3 1.3 -5.2 0 Q-1.3 -1.3 0 -5.2 Z"
+        fill="#F5E7B0"
+      />
+    </g>
+  );
+}
+
+/**
+ * Soft fluffy cloud — overlapping circles sharing one
+ * userSpaceOnUse gradient, so the silhouette merges seamlessly.
+ * (cx, cy) is the visual centre of the cloud.
+ *
+ * NOTE: the positioning transform lives on a WRAPPER <g>; the
+ * animation class goes on the inner <g> which carries no transform
+ * attribute — otherwise the CSS animation would override the SVG
+ * transform attribute and snap the cloud to the viewBox origin.
+ */
+function Cloud({
+  cx,
+  cy,
+  scale = 1,
+  dark = false,
+  behind = false,
+  className = "ws-cloud-a",
+}: {
+  cx: number;
+  cy: number;
+  scale?: number;
+  dark?: boolean;
+  behind?: boolean;
   className?: string;
 }) {
-  const Cmp = ICONS[iconKey] ?? CloudIcon;
-  return <Cmp className={className} />;
+  return (
+    <g transform={`translate(${cx} ${cy}) scale(${scale})`}>
+      <g className={className} opacity={behind ? 0.75 : 1}>
+        <g fill={dark ? "url(#sc-cloud-dark)" : "url(#sc-cloud-light)"}>
+          <ellipse cx={0} cy={16} rx={46} ry={13} />
+          <circle cx={-30} cy={8} r={17} />
+          <circle cx={-6} cy={-10} r={23} />
+          <circle cx={20} cy={-2} r={19} />
+          <circle cx={36} cy={9} r={13} />
+        </g>
+        {/* soft shadow along the underside */}
+        <ellipse
+          cx={2}
+          cy={24}
+          rx={40}
+          ry={9}
+          fill={dark ? "#8FA5C2" : "#AEC4DC"}
+          opacity={behind ? 0.25 : 0.35}
+        />
+      </g>
+    </g>
+  );
 }
+
+/** A raindrop line — falls straight down from its start position.
+ *  Solid stroke: an objectBoundingBox gradient on a zero-width
+ *  bbox (a vertical line) is undefined in SVG and paints nothing. */
+function Drop({
+  x,
+  y,
+  len = 9,
+  delay = 0,
+  duration = 1.35,
+}: {
+  x: number;
+  y: number;
+  len?: number;
+  delay?: number;
+  duration?: number;
+}) {
+  return (
+    <line
+      className="ws-drop"
+      style={{ animationDelay: `${delay}s`, animationDuration: `${duration}s` }}
+      x1={x}
+      y1={y}
+      x2={x}
+      y2={y + len}
+      stroke="#4E9BDD"
+      strokeWidth={4.2}
+      strokeLinecap="round"
+    />
+  );
+}
+
+/** A snowflake — falls with a gentle sideways sway. */
+function Flake({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <g
+        className="ws-flake"
+        style={{ animationDelay: `${delay}s` }}
+        stroke="#B9D8F0"
+        strokeWidth={1.7}
+        strokeLinecap="round"
+      >
+        <path d="M0 -4.6 V4.6 M-4 -2.3 L4 2.3 M-4 2.3 L4 -2.3" />
+      </g>
+    </g>
+  );
+}
+
+/** Drifting fog band — solid stroke (a gradient along a
+ *  zero-height bbox would not paint — see Drop note). */
+function FogBand({ y, half = 34, delay = 0 }: { y: number; half?: number; delay?: number }) {
+  return (
+    <line
+      className="ws-fog"
+      style={{ animationDelay: `${delay}s` }}
+      x1={-half}
+      y1={y}
+      x2={half}
+      y2={y}
+      stroke="#A9C4DE"
+      strokeWidth={8}
+      strokeLinecap="round"
+    />
+  );
+}
+
+/** Lightning bolt — occasional subtle flash. */
+function Bolt({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <path
+        className="ws-bolt"
+        d="M7 0 L-5 24 H3 L-7 47 L15 18 H5 L12 0 Z"
+        fill="url(#sc-bolt)"
+        stroke="#FFD98A"
+        strokeWidth={0.8}
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Definitions (one set of ids for scenes, separate for glyphs)        */
+/* ------------------------------------------------------------------ */
+
+function SceneDefs() {
+  return (
+    <defs>
+      <radialGradient id="sc-sun-core">
+        <stop offset="0%" stopColor="#FFE3AE" />
+        <stop offset="55%" stopColor="#FFA46B" />
+        <stop offset="100%" stopColor="#EF5B48" />
+      </radialGradient>
+      <radialGradient id="sc-sun-glow">
+        <stop offset="0%" stopColor="#FFB877" stopOpacity={0.55} />
+        <stop offset="60%" stopColor="#FF9E66" stopOpacity={0.18} />
+        <stop offset="100%" stopColor="#FF9E66" stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id="sc-moon-core">
+        <stop offset="0%" stopColor="#FFF7DE" />
+        <stop offset="100%" stopColor="#EFDFA4" />
+      </radialGradient>
+      <radialGradient id="sc-moon-glow">
+        <stop offset="0%" stopColor="#F5E8BC" stopOpacity={0.4} />
+        <stop offset="100%" stopColor="#F5E8BC" stopOpacity={0} />
+      </radialGradient>
+      <linearGradient id="sc-cloud-light" x1="0" y1="-34" x2="0" y2="29" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFFFFF" />
+        <stop offset="72%" stopColor="#F1F6FB" />
+        <stop offset="100%" stopColor="#D4E2F0" />
+      </linearGradient>
+      <linearGradient id="sc-cloud-dark" x1="0" y1="-34" x2="0" y2="29" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#F2F6FB" />
+        <stop offset="100%" stopColor="#BECFE3" />
+      </linearGradient>
+      <linearGradient id="sc-bolt" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FFF4C8" />
+        <stop offset="100%" stopColor="#FFC24D" />
+      </linearGradient>
+    </defs>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* WeatherScene — hero illustration, viewBox 220 × 170                 */
+/* ------------------------------------------------------------------ */
+
+export function WeatherScene({ iconKey, label, className, style }: SvgProps & { iconKey: WeatherIconKey }) {
+  return (
+    <svg
+      viewBox="0 0 220 170"
+      className={className}
+      style={style}
+      role="img"
+      aria-label={label}
+      preserveAspectRatio="xMidYMid meet"
+    >
+      <SceneDefs />
+      <SceneBody iconKey={iconKey} />
+    </svg>
+  );
+}
+
+function SceneBody({ iconKey }: { iconKey: WeatherIconKey }) {
+  switch (iconKey) {
+    case "clear-day":
+      return (
+        <g>
+          <Sun cx={110} cy={78} r={34} />
+        </g>
+      );
+
+    case "clear-night":
+      return (
+        <g>
+          <Moon cx={108} cy={74} r={27} />
+          <Star x={38} y={36} s={1.2} delay={0} />
+          <Star x={176} y={30} s={0.9} delay={0.9} />
+          <Star x={168} y={118} s={1.1} delay={1.7} />
+          <Star x={46} y={124} s={0.8} delay={2.5} />
+          <Star x={110} y={140} s={0.7} delay={0.5} />
+          <Star x={78} y={20} s={0.6} delay={1.3} />
+        </g>
+      );
+
+    case "partly-day":
+      return (
+        <g>
+          <Sun cx={70} cy={58} r={26} />
+          <Cloud cx={132} cy={96} scale={0.98} />
+        </g>
+      );
+
+    case "partly-night":
+      return (
+        <g>
+          <Moon cx={72} cy={56} r={22} />
+          <Star x={34} y={104} s={0.8} delay={0.4} />
+          <Star x={44} y={34} s={0.6} delay={1.6} />
+          <Cloud cx={132} cy={98} scale={0.98} />
+        </g>
+      );
+
+    case "cloudy":
+      return (
+        <g>
+          <Cloud cx={86} cy={64} scale={1.02} />
+          <Cloud cx={148} cy={86} scale={0.66} behind className="ws-cloud-b" />
+        </g>
+      );
+
+    case "fog":
+      return (
+        <g>
+          <Cloud cx={110} cy={52} scale={0.92} />
+          <g transform="translate(110 0)">
+            <FogBand y={106} half={50} delay={0} />
+            <FogBand y={122} half={38} delay={1.6} />
+            <FogBand y={138} half={44} delay={3.2} />
+          </g>
+        </g>
+      );
+
+    case "drizzle":
+      return (
+        <g>
+          <Cloud cx={110} cy={62} />
+          <g>
+            <Drop x={84} y={100} len={7} delay={0} duration={1.8} />
+            <Drop x={97} y={100} len={7} delay={0.45} duration={1.8} />
+            <Drop x={110} y={100} len={7} delay={0.9} duration={1.8} />
+            <Drop x={123} y={100} len={7} delay={1.35} duration={1.8} />
+            <Drop x={136} y={100} len={7} delay={0.7} duration={1.8} />
+          </g>
+        </g>
+      );
+
+    case "rain":
+      return (
+        <g>
+          <Cloud cx={110} cy={58} />
+          <g>
+            <Drop x={76} y={96} len={11} delay={0.1} />
+            <Drop x={93} y={96} len={11} delay={0.75} />
+            <Drop x={110} y={96} len={11} delay={0.35} />
+            <Drop x={127} y={96} len={11} delay={1} />
+            <Drop x={144} y={96} len={11} delay={0.55} />
+            <Drop x={158} y={96} len={11} delay={0.2} />
+          </g>
+        </g>
+      );
+
+    case "showers":
+      return (
+        <g>
+          <Sun cx={58} cy={44} r={20} rays={false} />
+          <Cloud cx={122} cy={64} dark />
+          <g>
+            <Drop x={80} y={102} len={14} delay={0} duration={1.15} />
+            <Drop x={96} y={102} len={14} delay={0.4} duration={1.15} />
+            <Drop x={112} y={102} len={14} delay={0.8} duration={1.15} />
+            <Drop x={128} y={102} len={14} delay={0.2} duration={1.15} />
+            <Drop x={144} y={102} len={14} delay={0.6} duration={1.15} />
+            <Drop x={160} y={102} len={14} delay={1} duration={1.15} />
+          </g>
+        </g>
+      );
+
+    case "snow":
+      return (
+        <g>
+          <Cloud cx={110} cy={58} />
+          <Flake x={78} y={100} delay={0} />
+          <Flake x={98} y={100} delay={1.1} />
+          <Flake x={118} y={100} delay={2.2} />
+          <Flake x={138} y={100} delay={0.6} />
+          <Flake x={156} y={100} delay={1.7} />
+        </g>
+      );
+
+    case "thunder":
+      return (
+        <g>
+          <Cloud cx={110} cy={54} dark />
+          <Bolt x={108} y={92} scale={0.95} />
+          <Drop x={78} y={98} delay={0.5} />
+          <Drop x={146} y={98} delay={0.9} />
+          <Drop x={90} y={98} delay={1.1} />
+        </g>
+      );
+
+    default:
+      return <Cloud cx={110} cy={72} />;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* WeatherGlyph — compact static glyph, viewBox 48 × 48                */
+/* ------------------------------------------------------------------ */
+
+function GlyphDefs() {
+  return (
+    <defs>
+      <linearGradient id="gl-cloud" x1="0" y1="12" x2="0" y2="36" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFFFFF" />
+        <stop offset="100%" stopColor="#C9DAEC" />
+      </linearGradient>
+      <linearGradient id="gl-cloud-dark" x1="0" y1="12" x2="0" y2="36" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#E8EFF7" />
+        <stop offset="100%" stopColor="#B4C7DD" />
+      </linearGradient>
+      <radialGradient id="gl-sun">
+        <stop offset="0%" stopColor="#FFDDA1" />
+        <stop offset="100%" stopColor="#F58F5B" />
+      </radialGradient>
+    </defs>
+  );
+}
+
+const GLYPH_CLOUD_PATH =
+  "M14 34a8 8 0 0 1 .7-15.9A11 11 0 0 1 35.5 20.5 7.5 7.5 0 0 1 34.6 34H14z";
+
+function GlyphCloud({ dark = false }: { dark?: boolean }) {
+  return (
+    <path
+      d={GLYPH_CLOUD_PATH}
+      fill={dark ? "url(#gl-cloud-dark)" : "url(#gl-cloud)"}
+    />
+  );
+}
+
+function GlyphSun({ cx = 24, cy = 24, r = 10 }: { cx?: number; cy?: number; r?: number }) {
+  return (
+    <g transform={`translate(${cx} ${cy})`}>
+      <g stroke="#F2A65A" strokeWidth={2} strokeLinecap="round">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <line key={i} x1={0} y1={-r - 2.5} x2={0} y2={-r - 6} transform={`rotate(${i * 45})`} />
+        ))}
+      </g>
+      <circle r={r} fill="url(#gl-sun)" />
+    </g>
+  );
+}
+
+function GlyphMoon({ cx = 24, cy = 24, r = 11 }: { cx?: number; cy?: number; r?: number }) {
+  return (
+    <g transform={`translate(${cx} ${cy})`}>
+      <mask id="gl-moonmask">
+        <rect x={-r * 2} y={-r * 2} width={r * 4} height={r * 4} fill="white" />
+        <circle cx={r * 0.62} cy={-r * 0.42} r={r * 0.92} fill="black" />
+      </mask>
+      <circle r={r} fill="#EDDCA3" mask="url(#gl-moonmask)" />
+    </g>
+  );
+}
+
+function GlyphDrops({ xs, y, len = 5 }: { xs: number[]; y: number; len?: number }) {
+  return (
+    <g stroke="#4C8FD6" strokeWidth={2.4} strokeLinecap="round">
+      {xs.map((x) => (
+        <line key={x} x1={x} y1={y} x2={x - 1.5} y2={y + len} />
+      ))}
+    </g>
+  );
+}
+
+function GlyphBody({ iconKey }: { iconKey: WeatherIconKey }) {
+  switch (iconKey) {
+    case "clear-day":
+      return <GlyphSun />;
+    case "clear-night":
+      return (
+        <g>
+          <GlyphMoon />
+          <path
+            d="M36 12 Q36.8 14.4 39.2 15.2 Q36.8 16 36 18.4 Q35.2 16 32.8 15.2 Q35.2 14.4 36 12 Z"
+            fill="#EDDCA3"
+          />
+        </g>
+      );
+    case "partly-day":
+      return (
+        <g>
+          <GlyphSun cx={31} cy={16} r={7.5} />
+          <GlyphCloud />
+        </g>
+      );
+    case "partly-night":
+      return (
+        <g>
+          <GlyphMoon cx={31} cy={15} r={8} />
+          <GlyphCloud />
+        </g>
+      );
+    case "cloudy":
+      return (
+        <g>
+          <path
+            d="M20 22a6 6 0 0 1 .5-11.9A8 8 0 0 1 36 14.5 5.5 5.5 0 0 1 35.4 22H20z"
+            fill="url(#gl-cloud-dark)"
+            opacity={0.8}
+          />
+          <g transform="translate(-2 6)">
+            <GlyphCloud />
+          </g>
+        </g>
+      );
+    case "fog":
+      return (
+        <g>
+          <g transform="translate(0 -6)">
+            <GlyphCloud />
+          </g>
+          <g stroke="#AECADF" strokeWidth={2.2} strokeLinecap="round">
+            <line x1={14} y1={35} x2={34} y2={35} />
+            <line x1={17} y1={41} x2={31} y2={41} />
+          </g>
+        </g>
+      );
+    case "drizzle":
+      return (
+        <g>
+          <g transform="translate(0 -7)">
+            <GlyphCloud />
+          </g>
+          <GlyphDrops xs={[18, 25, 32]} y={32} len={4} />
+        </g>
+      );
+    case "rain":
+      return (
+        <g>
+          <g transform="translate(0 -7)">
+            <GlyphCloud />
+          </g>
+          <GlyphDrops xs={[17, 24, 31]} y={32} len={6} />
+        </g>
+      );
+    case "showers":
+      return (
+        <g>
+          <GlyphSun cx={34} cy={12} r={6} />
+          <g transform="translate(-2 -3)">
+            <GlyphCloud dark />
+          </g>
+          <GlyphDrops xs={[16, 23, 30]} y={34} len={7} />
+        </g>
+      );
+    case "snow":
+      return (
+        <g>
+          <g transform="translate(0 -7)">
+            <GlyphCloud />
+          </g>
+          <g stroke="#9CC3E5" strokeWidth={1.6} strokeLinecap="round">
+            <g transform="translate(18 34)">
+              <path d="M0 -3 V3 M-2.6 -1.5 L2.6 1.5 M-2.6 1.5 L2.6 -1.5" />
+            </g>
+            <g transform="translate(25 37)">
+              <path d="M0 -3 V3 M-2.6 -1.5 L2.6 1.5 M-2.6 1.5 L2.6 -1.5" />
+            </g>
+            <g transform="translate(32 34)">
+              <path d="M0 -3 V3 M-2.6 -1.5 L2.6 1.5 M-2.6 1.5 L2.6 -1.5" />
+            </g>
+          </g>
+        </g>
+      );
+    case "thunder":
+      return (
+        <g>
+          <g transform="translate(0 -8)">
+            <GlyphCloud dark />
+          </g>
+          <path
+            d="M25 28 L19.5 38 H23.5 L20 46 L29 34 H24.5 L27.5 28 Z"
+            fill="#FFC24D"
+            stroke="#FFDD8A"
+            strokeWidth={0.7}
+            strokeLinejoin="round"
+          />
+        </g>
+      );
+    default:
+      return <GlyphCloud />;
+  }
+}
+
+export function WeatherGlyph({
+  iconKey,
+  className,
+  label,
+}: SvgProps & { iconKey: WeatherIconKey }) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      className={className}
+      aria-hidden={label ? undefined : true}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      focusable={false}
+    >
+      <GlyphDefs />
+      <GlyphBody iconKey={iconKey} />
+    </svg>
+  );
+}
+
+/** Backwards-compatible alias used by a few pages. */
+export const WeatherIcon = WeatherGlyph;

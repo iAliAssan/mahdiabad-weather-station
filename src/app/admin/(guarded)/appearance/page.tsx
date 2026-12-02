@@ -18,10 +18,11 @@ interface Settings {
   showComparison: boolean;
   showCharts: boolean;
   showAbout: boolean;
-  accent: "teal" | "cyan" | "amber" | "green";
+  accent: "coral" | "teal" | "cyan" | "amber" | "green";
 }
 
 const ACCENTS: { key: Settings["accent"]; label: string; color: string }[] = [
+  { key: "coral", label: "مرجانی (پیش‌فرض)", color: "#D93A3A" },
   { key: "teal", label: "فیروزه‌ای", color: "#0F766E" },
   { key: "cyan", label: "آبی فیروزه", color: "#0E7490" },
   { key: "amber", label: "کهربایی", color: "#B45309" },

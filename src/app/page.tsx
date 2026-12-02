@@ -1,6 +1,5 @@
-import { SiteHeader } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { CurrentWeather } from "@/components/weather/current-weather";
+import { PublicShell } from "@/components/layout/public-shell";
+import { HeroWeather } from "@/components/weather/hero-weather";
 import { MetricCards } from "@/components/weather/metric-cards";
 import { ForecastSection } from "@/components/weather/forecast-section";
 import { WeatherCharts } from "@/components/weather/weather-charts";
@@ -33,35 +32,32 @@ export default async function HomePage() {
     pressure: p.pressure,
   }));
   const comparison = settings.showComparison ? await getComparison() : null;
+  const omWind = forecast.payload?.current?.windSpeed ?? null;
 
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
-        <div className="flex flex-col gap-6 sm:gap-8">
-          <CurrentWeather
-            reading={reading}
-            prev={prev}
-            status={status}
-            forecast={forecast}
-            heroText={settings.homeHeroText}
-            timeZone={settings.stationTimezone}
-          />
+    <PublicShell>
+      <div className="flex min-w-0 flex-col gap-7 sm:gap-9">
+        <HeroWeather
+          reading={reading}
+          prev={prev}
+          status={status}
+          forecast={forecast}
+          heroText={settings.homeHeroText}
+          timeZone={settings.stationTimezone}
+        />
 
-          <MetricCards reading={reading} prev={prev} />
+        <MetricCards reading={reading} prev={prev} windSpeed={omWind} />
 
-          {settings.showForecast ? (
-            <ForecastSection forecast={forecast} timeZone={settings.stationTimezone} />
-          ) : null}
+        {settings.showForecast ? (
+          <ForecastSection forecast={forecast} timeZone={settings.stationTimezone} />
+        ) : null}
 
-          {settings.showCharts ? (
-            <WeatherCharts initial={{ range: "24h", series: chartSeries }} />
-          ) : null}
+        {settings.showCharts ? (
+          <WeatherCharts initial={{ range: "24h", series: chartSeries }} />
+        ) : null}
 
-          {comparison ? <ComparisonTeaser result={comparison} /> : null}
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+        {comparison ? <ComparisonTeaser result={comparison} /> : null}
+      </div>
+    </PublicShell>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/toaster";
+import { ViewportGuard } from "@/components/layout/viewport-guard";
 import { getSettings } from "@/lib/services/settings";
 import "./globals.css";
 
@@ -52,9 +53,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // App-like behaviour: no accidental pinch / double-tap zoom on
+  // normal pages. (A future gallery lightbox zooms images itself
+  // via CSS transforms, not browser zoom.)
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF9F5" },
-    { media: "(prefers-color-scheme: dark)", color: "#1C1B18" },
+    { media: "(prefers-color-scheme: light)", color: "#9CC2E6" },
+    { media: "(prefers-color-scheme: dark)", color: "#060C18" },
   ],
 };
 
@@ -63,7 +70,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  let accent = "teal";
+  let accent = "coral";
   try {
     accent = (await getSettings()).accent;
   } catch {
@@ -85,6 +92,7 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <ViewportGuard />
           {children}
           <Toaster />
         </ThemeProvider>
