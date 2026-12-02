@@ -27,20 +27,25 @@ export default async function HomePage() {
   const settings = await getSettings();
   const { reading, status } = await getCurrentReading();
   const prev = reading ? await getPreviousReading(reading.measuredAt) : null;
-  const forecast = await getForecast(
-    "station",
-    settings.stationLatitude,
-    settings.stationLongitude,
-    settings.stationTimezone
-  );
-  const series24h = await getChartSeries("24h");
+  // Fetch forecast, chart series and comparison in parallel so a slow
+  // upstream call cannot stack on top of the others (halves the
+  // worst-case cold render time; no visual change).
+  const [forecast, series24h, comparison] = await Promise.all([
+    getForecast(
+      "station",
+      settings.stationLatitude,
+      settings.stationLongitude,
+      settings.stationTimezone
+    ),
+    getChartSeries("24h"),
+    settings.showComparison ? getComparison() : Promise.resolve(null),
+  ]);
   const chartSeries = series24h.map((p) => ({
     time: p.time.toISOString(),
     temperature: p.temperature,
     humidity: p.humidity,
     pressure: p.pressure,
   }));
-  const comparison = settings.showComparison ? await getComparison() : null;
   const omCurrent = forecast.payload?.current ?? null;
   const omWind = omCurrent?.windSpeed ?? null;
   const omUv = omCurrent?.uvIndex ?? null;

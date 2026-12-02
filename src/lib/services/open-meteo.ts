@@ -19,8 +19,16 @@ import { logEvent } from "@/lib/services/logs";
 import { localTimeToUtc } from "@/lib/i18n/jalali";
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
-const FETCH_TIMEOUT_MS = 12_000;
+// Bound the worst-case cold render (upstream can hang on network
+// issues; 429s answer instantly). 8s keeps the homepage responsive.
+const FETCH_TIMEOUT_MS = 8_000;
 const IN_MEMORY_TTL_MS = 60_000;
+// After an upstream failure, stop calling Open-Meteo for a while
+// (exponential: 5min → 10 → 20 → 40 → 60min cap, reset on success).
+// Keeps pages fast during outages, avoids hammering the daily quota
+// and limits warn-log rows. Stale DB cache is still served if present.
+const FAILURE_BACKOFF_BASE_MS = 5 * 60_000;
+const FAILURE_BACKOFF_MAX_MS = 60 * 60_000;
 
 export interface OpenMeteoCurrent {
   time: string;
@@ -133,6 +141,15 @@ async function fetchFromUpstream(
     forecast_days: String(Math.min(Math.max(forecastDays, 1), 16)),
   });
 
+  // Optional API key (free on request from open-meteo.com for
+  // non-commercial apps): moves the request off the shared per-IP
+  // daily quota onto the key's own quota — the official fix for
+  // HTTP 429 "Daily API request limit exceeded" on shared hosts.
+  const apiKey = process.env.OPEN_METEO_API_KEY?.trim();
+  if (apiKey) {
+    params.set("apikey", apiKey);
+  }
+
   const res = await fetch(`${OPEN_METEO_URL}?${params.toString()}`, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: { accept: "application/json" },
@@ -217,6 +234,10 @@ interface MemEntry {
 }
 const memCache = new Map<string, MemEntry>();
 
+/** Per-location failure circuit breaker (see FAILURE_BACKOFF_*). */
+const failBackoff = new Map<string, number>(); // key → retry-not-before timestamp
+const failStreak = new Map<string, number>(); // key → consecutive failures
+
 function cacheKey(locationKey: string): string {
   return `open-meteo:${locationKey}`;
 }
@@ -277,44 +298,73 @@ export async function getForecast(
       payload: cached,
     };
   } else {
-    // 3. upstream fetch with stale fallback
-    try {
-      const fresh = await fetchFromUpstream(
-        latitude,
-        longitude,
-        settings.forecastDays,
-        timezone
-      );
-      await writeDbCache(key, fresh);
-      await persistDailyRows(locationKey, fresh);
-      result = {
-        available: true,
-        stale: false,
-        fetchedAt: fresh.fetchedAt,
-        payload: fresh,
-      };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "unknown error";
-      await logEvent("warn", "open-meteo", "upstream fetch failed", {
-        locationKey,
-        error: message,
-      });
-      if (cached) {
+    // Failure circuit breaker: while inside a backoff window we do
+    // NOT call upstream — serve stale cache, or the honest
+    // "unavailable" state. Keeps page renders fast during outages.
+    const retryNotBefore = failBackoff.get(key) ?? 0;
+    if (Date.now() < retryNotBefore) {
+      result = cached
+        ? {
+            available: true,
+            stale: true,
+            fetchedAt: cached.fetchedAt,
+            payload: cached,
+          }
+        : {
+            available: false,
+            stale: false,
+            fetchedAt: null,
+            payload: null,
+          };
+    } else {
+      // 3. upstream fetch with stale fallback
+      try {
+        const fresh = await fetchFromUpstream(
+          latitude,
+          longitude,
+          settings.forecastDays,
+          timezone
+        );
+        await writeDbCache(key, fresh);
+        await persistDailyRows(locationKey, fresh);
+        failStreak.delete(key);
         result = {
           available: true,
-          stale: true,
-          fetchedAt: cached.fetchedAt,
-          error: message,
-          payload: cached,
-        };
-      } else {
-        result = {
-          available: false,
           stale: false,
-          fetchedAt: null,
-          error: message,
-          payload: null,
+          fetchedAt: fresh.fetchedAt,
+          payload: fresh,
         };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "unknown error";
+        const streak = Math.min((failStreak.get(key) ?? 0) + 1, 5);
+        failStreak.set(key, streak);
+        const backoffMs = Math.min(
+          FAILURE_BACKOFF_BASE_MS * 2 ** (streak - 1),
+          FAILURE_BACKOFF_MAX_MS
+        );
+        failBackoff.set(key, Date.now() + backoffMs);
+        await logEvent("warn", "open-meteo", "upstream fetch failed", {
+          locationKey,
+          error: message,
+          retryInMinutes: Math.round(backoffMs / 60_000),
+        });
+        if (cached) {
+          result = {
+            available: true,
+            stale: true,
+            fetchedAt: cached.fetchedAt,
+            error: message,
+            payload: cached,
+          };
+        } else {
+          result = {
+            available: false,
+            stale: false,
+            fetchedAt: null,
+            error: message,
+            payload: null,
+          };
+        }
       }
     }
   }
@@ -385,7 +435,11 @@ async function persistDailyRows(
 export function invalidateForecastCache(locationKey?: string): void {
   if (locationKey) {
     memCache.delete(cacheKey(locationKey));
+    failBackoff.delete(cacheKey(locationKey));
+    failStreak.delete(cacheKey(locationKey));
   } else {
     memCache.clear();
+    failBackoff.clear();
+    failStreak.clear();
   }
 }

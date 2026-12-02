@@ -45,6 +45,7 @@ git push -u origin main
    | `ENCRYPTION_KEY` | رشته تصادفی ≥۳۲ نویسه — **حتماً همان مقداری که موقع ساخت رمز دستگاه استفاده می‌شود** |
    | `IP_HASH_SALT` | رشته تصادفی |
    | `SETUP_SECRET_KEY` | رشته تصادفی (پس از ساخت اولین مدیر حذفش کنید) |
+   | `OPEN_METEO_API_KEY` | (اختیاری) کلید رایگان Open-Meteo — در میزبان اشتراکی جلوی خطای 429 «Daily API request limit exceeded» را می‌گیرد |
 3. Deploy. Build command و خروجی به‌صورت پیش‌فرض (`next build`) تشخیص داده می‌شود.
 4. پس از Deploy: به `https://<your-app>.vercel.app/admin/setup` بروید و اولین مدیر کل را بسازید.
 5. دامنه اختصاصی (اختیاری): Settings → Domains.
