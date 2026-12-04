@@ -11,7 +11,7 @@
   # Build the app. scripts/build.mjs generates the correct Prisma
   # client (PostgreSQL driver-adapter client for production), then
   # `next build` runs as usual.
-  command = "node scripts/build.mjs && node scripts/one-time-db-setup.mjs && next build"
+  command = "npm run build"
   publish = ".next"
 
 [build.environment]
