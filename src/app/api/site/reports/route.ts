@@ -1,15 +1,12 @@
 /**
  * POST /api/site/reports — public community weather report submission.
  *
- * Multipart form: name (required), description (required), website
- * (honeypot — must stay empty).
- *
- * TEXT-ONLY: photo upload is temporarily unavailable (R2 removed —
- * free-tier-only deployment). A `photo` field with content is rejected
- * with a clear Persian message; text submissions work exactly as before.
+ * Multipart form: name (required), description (required), photo
+ * (optional image), website (honeypot — must stay empty).
  *
  * Protections: per-IP rate limiting (3/hour), honeypot spam trap,
- * strict server-side validation. Every submission is stored as `pending`
+ * strict server-side validation, image type/size limits and full
+ * re-encoding via sharp. Every submission is stored as `pending`
  * and stays invisible until an administrator approves it.
  */
 import { apiFail, apiFromError, apiOk, ERRORS } from "@/lib/api/response";
@@ -71,20 +68,44 @@ export async function POST(req: Request) {
       );
     }
 
-    // Photo upload is temporarily disabled (R2 removed).
+    // Optional photo
+    let image: { buf: Buffer; mime: string } | null = null;
     const photo = form.get("photo");
     if (photo && photo instanceof File && photo.size > 0) {
-      return apiFail(
-        ERRORS.VALIDATION,
-        "ارسال عکس موقتاً غیرفعال است؛ لطفاً گزارش خود را فقط به‌صورت متن ارسال کنید.",
-        422
-      );
+      if (photo.size > REPORT_LIMITS.maxImageBytes) {
+        return apiFail(
+          ERRORS.PAYLOAD_TOO_LARGE,
+          "حجم تصویر نباید بیشتر از ۴ مگابایت باشد.",
+          413
+        );
+      }
+      image = {
+        buf: Buffer.from(await photo.arrayBuffer()),
+        mime: photo.type,
+      };
     }
 
-    const result = await createReport({ submitterName: name, description });
+    let result: { id: string };
+    try {
+      result = await createReport({ submitterName: name, description, image });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      if (msg === "file too large") {
+        return apiFail(ERRORS.PAYLOAD_TOO_LARGE, "حجم تصویر بیشتر از حد مجاز است.", 413);
+      }
+      if (msg === "unsupported type" || msg === "not a valid image") {
+        return apiFail(
+          ERRORS.VALIDATION,
+          "فقط تصاویر JPG، PNG یا WebP قابل ارسال هستند.",
+          422
+        );
+      }
+      throw e;
+    }
 
     await logEvent("info", "system", "community report submitted", {
       reportId: result.id,
+      hasImage: Boolean(image),
     });
 
     return apiOk(

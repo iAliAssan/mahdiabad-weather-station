@@ -4,104 +4,106 @@
 
 | سرویس | پلن رایگان | سازگاری با معماری | محدودیت‌ها | نتیجه |
 | --- | --- | --- | --- | --- |
-| **Cloudflare Workers + Hyperdrive** | ورکر ۱۰۰k req/day، Hyperdrive | **مسیر اصلی این شاخه** — OpenNext (`@opennextjs/cloudflare`)، دیتابیس همان Supabase از طریق Hyperdrive؛ **بدون R2 و فقط با سرویس‌های رایگان** | سقف حجم ورکر ۳MB (گزیپ) — این پروژه ~۲.۷MB است ✔؛ سقف CPU در پلن رایگان ~۱۰ms (به نکات §۲.۶) | ✅ استقرار اصلی |
-| **Supabase** | دو پروژه، 500MB دیتابیس | PostgreSQL کامل + pgBouncer | پس از ۷ روز غیرفعالی، پروژه pause می‌شود (با فعالیت دوره‌ای جلوگیری می‌شود) | ✅ دیتابیس (بدون تغییر) |
-| **Vercel** | Hobby: کافی برای سایت محلی | Next.js بومی (App Router/SSR/API Routes) پشتیبانی کامل | تابع Serverless حداکثر ۱۰ث (Hobby)، بدون سرور همیشگی، سرور سرد | ✅ جایگزین بدون تغییر کد |
-| Render | سرویس Web رایگان با خوابیدن | اجرای کامل Node (standalone) | خواب بعد از ۱۵ دقیقه بی‌کاری + ری‌استارت سرد (~30-60s)؛ برای API دستگاه نامطلوب | ⚠️ مناسب حالت کمعمولیت |
+| **Netlify + Supabase** | 100k درخواست/ماه Functions، 300 دقیقه Build/ماه، Netlify Blobs رایگان | **مسیر اصلی این شاخه** — پشتیبانی بومی Next.js (مبتنی بر OpenNext) با SSR کامل، API Routes، Server Actions و تصاویر | هر درخواست تا ۱۰ث و ۱GB RAM؛ Blobs تا ۱۰GB برای پلن رایگان | ✅ استقرار اصلی |
+| **Supabase** | دو پروژه، 500MB دیتابیس | PostgreSQL کامل + pgBouncer | پس از ۷ روز غیرفعالی، پروژه pause می‌شود (با فعالیت دوره‌ای جلوگیری می‌شود) | ✅ دیتابیس |
+| Vercel | Hobby: کافی برای سایت محلی | Next.js بومی — جایگزین بدون تغییر کد | تابع Serverless حداکثر ۱۰ث (Hobby)، بدون سرور همیشگی | ⚠️ جایگزین |
+| Render | سرویس Web رایگان با خوابیدن | اجرای کامل Node | خواب بعد از ۱۵ دقیقه بی‌کاری + ری‌استارت سرد؛ برای API دستگاه نامطلوب | ⚠️ کمعمولیت |
 | GitHub Pages | فقط محتوای ایستا | ❌ بدون Backend/دیتابیس | اجرای Next SSR و API ممکن نیست | ❌ به‌تنهایی کافی نیست |
 
-**ترکیب پیشنهادی:** Cloudflare Workers + Supabase — پروژه از این شاخه برای Workers آماده شده است (`bun run deploy`). دیتابیس و داده‌های موجود Supabase **بدون هیچ تغییری** باقی می‌مانند.
-
-> جایگزین‌ها (Vercel یا VPS با خروجی standalone) همچنان بدون تغییر کد کار می‌کنند — فقط `bun run build` را به‌جای `bun run cf:build` استفاده کنید.
+**ترکیب پیشنهادی:** Netlify (هاست و اجرای Next.js) + Supabase (دیتابیس PostgreSQL) + Netlify Blobs (تصاویر گزارش‌های مردمی). همه اجزای پلن رایگان‌اند.
 
 ---
 
-## ۲. استقرار روی Cloudflare Workers (مسیر اصلی)
+## ۲. استقرار روی Netlify (مسیر اصلی)
 
-معماری پس از مهاجرت:
+معماری پس از تغییر:
 
 | جزء | پیاده‌سازی |
 | --- | --- |
-| Runtime | Cloudflare Workers (workerd) با OpenNext — `@opennextjs/cloudflare` |
-| دیتابیس | همان PostgreSQL سابیس، از طریق بایندینگ **HYPERDRIVE** (اتصال pool شده) |
-| ORM | Prisma با driver adapter (`@prisma/adapter-pg`)؛ روی workerd از موتور WASM استفاده می‌شود (بدون باینری Rust) |
-| گزارش‌های مردمی | فقط متنی — ارسال عکس موقتاً غیرفعال است (R2 حذف شد؛ جداول دیتابیس و رکوردهای موجود دست‌نخورده مانده‌اند) |
-| رمزها (Secrets) | `ENCRYPTION_KEY`، `IP_HASH_SALT`، `SETUP_SECRET_KEY` (+ اختیاری `OPEN_METEO_API_KEY`) |
-| هش رمز مدیران | PBKDF2-SHA256 با WebCrypto (سازگار با Workers)؛ هش‌های قدیمی Argon2id در اولین ورود به‌طور خودکار ارتقا می‌یابند |
+| Runtime | Netlify Functions (Node.js 22) با Runtime بومی Next.js — SSR و API Routes و Server Actions کامل |
+| دیتابیس | PostgreSQL سابیس با رشته اتصال Pooler در `DATABASE_URL` |
+| ORM | Prisma با driver adapter (`@prisma/adapter-pg`، موتور کاملاً جاوااسکریپتی — بدون باینری وابسته به پلتفرم) |
+| تصاویر گزارش‌های مردمی | **Netlify Blobs** (رایگان، پایدار)؛ Production و Preview در دو Store جدا (`report-images` / `report-images-preview`)؛ در توسعه محلی در پوشه `uploads/reports` |
+| رمزها | `DATABASE_URL`، `ENCRYPTION_KEY`، `IP_HASH_SALT`، `SETUP_SECRET_KEY` (+ اختیاری `OPEN_METEO_API_KEY`) — در پنل Netlify ست می‌شوند |
+| هش رمز مدیران | PBKDF2-SHA256 با WebCrypto؛ هش‌های قدیمی Argon2id همچنان معتبرند و در اولین ورود به PBKDF2 ارتقا می‌یابند |
+| پیکربندی Build | `netlify.toml` — `npm run build` با `NODE_VERSION=22` و `PRISMA_TARGET=postgres` |
 
 ### گام ۰ — پیش‌نیازها
-1. حساب Cloudflare و ورود CLI:
-   ```bash
-   bunx wrangler login
+1. مخزن GitHub (`iAliAssan/mahdiabad-weather-station`) که شاخه `main` آن آخرین تغییرات را دارد.
+2. حساب رایگان در [netlify.com](https://netlify.com).
+3. پروژه Supabase (موجود یا جدید) + رشته اتصال **Pooler (Transaction, port 6543)** از `Project Settings → Database → Connection string → URI`:
    ```
-2. رشته اتصال **Pooler (Transaction, port 6543)** سابیس را از `Project Settings → Database → Connection string → URI` بگیرید:
-   ```
-   postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+   postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true
    ```
 
-### گام ۱ — ساخت منابع (یک‌بار)
-```bash
-# Hyperdrive روی دیتابیس موجود سابیس
-bunx wrangler hyperdrive create mahdiabad-db \
-  --connection-string "postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:6543/postgres"
-```
-> ⚠️ نیازی به ساخت باکت R2 نیست — هیچ بایندینگ و سرویس R2 در این پروژه استفاده نمی‌شود (استقرار فقط با سرویس‌های رایگان).
-شناسه (id) برگردانده‌شده از Hyperdrive را در `wrangler.jsonc` به‌جای `00000000-0000-0000-0000-000000000000` قرار دهید — تا آن زمان فقط پیش‌نمایش محلی کار می‌کند.
+### گام ۱ — اتصال مخزن به Netlify
+1. در داشبورد Netlify: **Add new site → Import an existing project → GitHub** و دسترسی به مخزن را بدهید.
+2. مخزن را انتخاب کنید؛ Netlify به‌طور خودکار Next.js را تشخیص می‌دهد. تنظیمات پیش‌فرض از `netlify.toml` خوانده می‌شود:
+   - Build command: `npm run build`
+   - Publish directory: `.next`
+   - Node: 22 — `PRISMA_TARGET=postgres`
+3. **Deploy** بزنید. اولین Build بدون متغیرهای محیطی دیتابیس، فقط خروجی Build را می‌سازد (در فاز Build هیچ کوئری دیتابیس اجرا نمی‌شود — ببینید `isStaticBuildPhase` در `src/lib/env.ts`)؛ اجرای واقعی در گام بعدی کامل می‌شود.
 
-### گام ۲ — Secretها
-```bash
-bunx wrangler secret put ENCRYPTION_KEY     # ⚠️ همان مقدار قبلی — وگرنه رمز HMAC دستگاه‌های موجود قابل رمزگشایی نیست
-bunx wrangler secret put IP_HASH_SALT
-bunx wrangler secret put SETUP_SECRET_KEY    # پس از ساخت اولین مدیر، حذف یا تغییر دهید
-# اختیاری:
-bunx wrangler secret put OPEN_METEO_API_KEY
-```
+### گام ۲ — متغیرهای محیطی (Netlify UI)
+مسیر: **Site configuration → Environment variables → Add a variable**
 
-### گام ۳ — Build و Deploy
-دستی (از مخزن):
-```bash
-bun install
-bun run deploy    # = PRISMA_TARGET=workers build + wrangler deploy
-```
-یا اتصال Git در داشبورد Cloudflare (**Workers Builds**):
-- Build command: `bun run cf:build`
-- Deploy command: `bunx wrangler deploy`
+| متغیر | مقدار | یادداشت |
+| --- | --- | --- |
+| `DATABASE_URL` | رشته Pooler سابیس (با `?pgbouncer=true`) | ⚠️ برای Production و Preview هر دو اضافه شود |
+| `ENCRYPTION_KEY` | ≥۳۲ نویسه تصادفی | ⚠️ **دقیقاً همان مقدار قبلی** — وگرنه رمزهای HMAC دستگاه‌های موجود قابل رمزگشایی نیست |
+| `IP_HASH_SALT` | رشته تصادفی | نمک هش IP در لاگ‌ها |
+| `SETUP_SECRET_KEY` | رشته تصادفی | فقط تا ساخت اولین مدیر؛ پس از آن حذف یا تغییر دهید |
+| `OPEN_METEO_API_KEY` | اختیاری | جلوگیری از 429 روی IP مشترک — کلید رایگان از open-meteo.com |
 
-> اسکریپت `cf:build` خودش Prisma را برای هدف Workers تولید می‌کند (`scripts/build.mjs` — کلاینت «workerd» با موتور WASM). برای Hostهای Node (Vercel/VPS/CI) همان `bun run build` قدیمی بدون تغییر کار می‌کند.
+نکته: `NETLIFY` و `CONTEXT` را دستی ست نکنید؛ Netlify خودش در Build و Functions تزریق می‌کند (برای جداسازی Store تصاویر Production/Preview استفاده می‌شوند).
 
-> **دو نکته مهم درباره پیکربندی:**
-> - **نام ورکر:** مقدار `name` در `wrangler.jsonc` باید دقیقاً همان نام ورکر شما در داشبورد Cloudflare باشد — اینجا `weather-station2` (هدف فعلی استقرار). اگر ورکر دیگری دارید، فقط همین یک مقدار را تغییر دهید.
-> - **بایندینگ `WORKER_SELF_REFERENCE` حذف شد:** آن بایندینگ سرویس برای revalidation مبتنی بر تگ/ISR است؛ این برنامه هیچ `revalidatePath/revalidateTag` و هیچ مسیر ISR ندارد (همه مسیرها force-dynamic اند)، پس بایندینگ مرده بود و در استقرار خطای «Worker not found» می‌گرفت. اگر در آینده ISR اضافه شد، دوباره با `"service"` برابر نامِ همان ورکر اضافه شود.
-> - **حین Build نیازی به `DATABASE_URL` نیست:** در فاز `next build` هیچ پرس‌وجوی دیتابیسی اجرا نمی‌شود (تنها صفحه ۴۰۴ از root layout پیش‌تولید می‌شود و تنظیمات پیش‌فرض کامپایل‌شده را می‌گیرد — ببینید `isStaticBuildPhase` در `src/lib/env.ts`). اتصال دیتابیس فقط در زمان اجرا برقرار می‌شود: از بایندینگ `HYPERDRIVE` (روش اصلی) یا در نبود آن از Secret `DATABASE_URL`.
-
-### گام ۴ — راه‌اندازی اولیه
-`https://weather-station2.<account>.workers.dev/admin/setup` → ساخت اولین مدیر کل. (اگر مدیران قبلی روی Supabase موجودند، با همان نام کاربری و رمز قبلی وارد شوند — هش‌ها سازگارند و در اولین ورود به PBKDF2 ارتقا می‌یابند.)
-
-### گام ۵ — پیش‌نمایش محلی (workerd واقعی)
-```bash
-cp .dev.vars.example .dev.vars      # مقادیر واقعی را بگذازید (git-ignored)
-bun run cf:build
-bun run preview                     # wrangler dev روی workerd
-```
-در حالت محلی، Hyperdrive از `localConnectionString` در `wrangler.jsonc` برای اتصال مستقیم به Postgres شما استفاده می‌کند (نام کاربر/رمز/پورت را مطابق instance خودتان تغییر دهید).
-
-### ۲.۶ — نکات پلن رایگان
-- **حجم ورکر:** خروجی این پروژه ~۲.۷MB گزیپ است — زیر سقف ۳MB پلن رایگان ✔ (اندازه‌گیری: `bunx wrangler deploy --dry-run`).
-- **CPU:** ورود مدیر (PBKDF2 با ۶۰۰k تکرار) ممکن است از سقف ~۱۰ms CPU پلن رایگان عبور کند. ورود مدیر نادر است و حساب پس از ۵ خطا قفل می‌شود؛ در صورت نیاز، پلن Workers پردرآمدی ($۵/ماه) این سقف را برمی‌دارد. ورود **اولین‌بار** مدیرانی که هش قدیمی Argon2id دارند سنگین‌تر است و پس از همان ورود به PBKDF2 ارتقا می‌یابد.
-- Hyperdrive روی پلن رایگان در دسترس است؛ R2 و هر سرویس پولی Cloudflare در این پروژه استفاده نمی‌شود.
-- ارسال داده ایستگاه: هیچ تغییری لازم نیست — دامنه `workers.dev` HTTPS دارد و همان API `/api/v1/device/readings` با HMAC کار می‌کند.
-
-### ۲.۷ — دیتابیس و Migrationها
-- دیتابیس و داده‌های موجود **دست‌نخورده** می‌مانند — هیچ مهاجرت داده‌ای لازم نیست.
-- برای اعمال Migrationهای جدید روی Supabase:
+### گام ۳ — دیتابیس production (Supabase)
+- **دیتابیس موجود Supabase:** هیچ مهاجرتی لازم نیست — جداول و داده‌ها دست‌نخورده می‌مانند؛ فقط همان `DATABASE_URL` را به Netlify بدهید.
+- **دیتابیس تازه:** جداول را یک‌بار بسازید و نقش‌های سیستمی را seed کنید (پیش از ساخت اولین مدیر — وگرنه `/admin/setup` خطای ۵۰۰ می‌دهد):
   ```bash
-  DATABASE_URL="<رشته Pooler>" bunx prisma migrate deploy --schema prisma/schema.postgres.prisma
+  # روی سیستم خودتان؛ DATABASE_URL به سابیس production اشاره کند
+  DATABASE_URL="<رشته Pooler>" npm run db:push:postgres
+  DATABASE_URL="<رشته Pooler>" npm run db:generate:postgres && DATABASE_URL="<رشته Pooler>" bun scripts/seed-roles-postgres.ts
   ```
-- **دیتابیس تازه؟** نقش‌ها و مجوزهای سیستمی باید یک‌بار seed شوند (پیش از ساخت اولین مدیر در `/admin/setup` — وگرنه خطای ۵۰۰ «نقش‌های سیستمی هنوز مقداردهی نشده‌اند» می‌گیرید). دیتابیس موجود که قبلاً seed شده نیازی ندارد:
+- **انتقال داده‌های توسعه محلی (SQLite) به Supabase — فرایند ایمن بدون حذف:**
   ```bash
-  DATABASE_URL="<رشته Pooler>" bun scripts/seed-roles-postgres.ts
+  # ۱) خروجی کامل از SQLite (فایل اصلی دست‌نخورده می‌ماند)
+  npm run data:export           # → data-export-…json
+  # ۲) ورود فقط-افزودنی به Postgres (هیچ رکوردی بازنویسی/حذف نمی‌شود؛
+  #    تعداد رکوردها قبل/بعد برای راستی‌آزمایی چاپ می‌شود)
+  DATABASE_URL="<رشته Pooler>" npm run data:import data-export-…json
   ```
-  (معادل Postgres اسکریپت `scripts/seed-roles.ts`؛ idempotent و فقط نقش/مجوز — داده‌های سایت را تغییر نمی‌دهد.)
+  فایل SQLite را تا زمانی که استقرار جدید کاملاً راستی‌آزمایی نشده نگه دارید.
+- برای اعمال اسکیمای جدید در آینده روی سابیس:
+  ```bash
+  DATABASE_URL="<رشته Pooler>" npx prisma db push --schema prisma/schema.postgres.prisma
+  ```
+
+### گام ۴ — Deploy نهایی و راستی‌آزمایی
+پس از ست‌کردن متغیرها: **Deploys → Trigger deploy → Clear cache and deploy site**. چک‌لیست راستی‌آزمایی:
+
+| # | بررسی | انتظار |
+| --- | --- | --- |
+| 1 | صفحه اصلی (`/`) | آب‌وهوای لحظه‌ای، پیش‌بینی ۲۴ ساعته و نمودارها |
+| 2 | صفحه تاریخچه (`/history`) + مقایسه (`/compare`) | داده‌های واقعی، بدون داده جعلی |
+| 3 | `/admin/login` با مدیر موجود | ورود موفق (هش Argon2id قدیمی هم پذیرفته می‌شود) |
+| 4 | `POST /api/v1/device/readings` از ایستگاه | خوانش ذخیره می‌شود |
+| 5 | ارسال گزارش مردمی **با عکس** | در صف تایید می‌نشیند؛ تصویر در Blobs ذخیره می‌شود |
+| 6 | تایید گزارش در پنل | عکس عمومی می‌شود (`/api/site/report-image/…`) |
+| 7 | کلیدهای API (`/api/v1/weather/current` با هدر کلید) | پاسخ ۲۰۰ |
+
+### گام ۵ — راه‌اندازی اولیه (فقط دیتابیس تازه)
+`https://<site>.netlify.app/admin/setup` → کلید راه‌اندازی + نام کاربری + رمز قوی → اولین مدیر کل. مدیران موجود سابیس با همان نام کاربری و رمز قبلی وارد می‌شوند.
+
+### ۲.۶ — نکات پلن رایگان Netlify
+- **Functions:** ۱۰۰k درخواست/ماه + ۳۰۰ دقیقه زمان اجرا/ماه — برای یک سایت روستایی به‌فراوانی کافی است.
+- **Build:** ۳۰۰ دقیقه/ماه؛ هر Deploy حدود ۲–۳ دقیقه.
+- **Netlify Blobs:** رایگان تا ۱۰GB ذخیره‌سازی و عملیات کافی برای تصاویر گزارش‌ها (تصاویر با sharp تا عرض ۱۲۸۰px فشرده و بازکدگذاری می‌شوند، معمولاً ~۱۰۰–۳۰۰KB برای هر عکس).
+- **ورود مدیر:** PBKDF2 (۶۰۰k تکرار) روی Netlify محدودیت CPU ندارد (برخلاف Workers) و در چند صد میلی‌ثانیه انجام می‌شود.
+- **سرور سرد:** اولین درخواست پس از بی‌کارچگی ممکن است ~۱–۲ ثانیه طولانی‌تر باشد؛ کش Open-Meteo در دیتابیس این اثر را برای داده‌های هواشناسی جبران می‌کند.
+
+### ۲.۷ — رفتار در زمان Build
+حین `next build` هیچ اتصال دیتابیس برقرار نمی‌شود: همه صفحات `force-dynamic` هستند و فقط در زمان اجرا از `DATABASE_URL` استفاده می‌کنند؛ تنها پیش‌تولید صفحه ۴۰۴ از root layout می‌گذرد و تنظیمات پیش‌فرض کامپایل‌شده را می‌گیرد. بنابراین Build حتی بدون متغیرهای محیطی هم سبز می‌ماند — اشتباه پیکربندی دیتابیس فقط در Runtime (نه در Build) دیده می‌شود، پس گام ۴ را حتماً کامل طی کنید.
 
 ---
 
@@ -109,14 +111,14 @@ bun run preview                     # wrangler dev روی workerd
 
 1. در [vercel.com](https://vercel.com) پروژه جدید ← Import Git Repository ← مخزن پروژه.
 2. Environment Variables (برای Production و Preview): `DATABASE_URL` (رشته Supabase pooler)، `ENCRYPTION_KEY`، `IP_HASH_SALT`، `SETUP_SECRET_KEY` (+ اختیاری `OPEN_METEO_API_KEY`).
-3. Deploy — Build command پیش‌فرض (`next build`) کافی است.
+3. Deploy — Build command پیش‌فرض (`next build`) کافی است؛ Prisma پس از install به‌طور خودکار generate می‌شود (`postinstall`).
 4. پس از Deploy: `/admin/setup` → ساخت اولین مدیر کل.
 
 ## ۴. نکات عملیاتی
 
 - **CORS:** پیش‌فرض same-origin است؛ اگر دامنه جدا برای مصرف API خواستید، در `next.config.ts` هدرهای CORS را برای مبدأهای مجاز اضافه کنید.
 - **Rate Limit حافظه‌ای:** در محیط Serverless هر نمونه پنجره خود را دارد (محافظت واقعی‌تر برای کلیدها از سقف‌های دیتابیسی requestCount پیگیری می‌شود). برای سقف‌های سفت‌وسخت، ماژول `src/lib/api/rate-limit.ts` را با Upstash Redis جایگزین کنید (رابط تابع ثابت است).
-- **پشتیبان‌گیری:** در Supabase از Database → Backups نسخه روزانه خودکار در پلن رایگان فعال است؛ خروجی دستی: `pg_dump`.
+- **پشتیبان‌گیری:** در Supabase از Database → Backups نسخه روزانه خودکار در پلن رایگان فعال است؛ خروجی دستی: `pg_dump`. تصاویر Blobs هم از داشبورد Netlify (Integrations → Blobs) قابل مشاهده‌اند.
 - **پاکسازی دوره‌ای:** اجرای ماهانه (مثلاً با GitHub Actions/Cron):
   ```sql
   DELETE FROM ApiUsageLog WHERE createdAt < now() - interval '90 days';
@@ -124,15 +126,15 @@ bun run preview                     # wrangler dev روی workerd
   DELETE FROM AdminSession  WHERE expiresAt < now();
   DELETE FROM CacheEntry    WHERE expiresAt < now();
   ```
-- **مانیتورینگ ساده:** داشبورد پنل (خطاهای اخیر + وضعیت پیش‌بینی + آخرین ارتباط دستگاه) هر ۶۰ ثانیه رفرش می‌شود؛ برای هشدار فعال، Cron Job اضافه کنید.
+- **مانیتورینگ ساده:** داشبورد پنل (خطاهای اخیر + وضعیت پیش‌بینی + آخرین ارتباط دستگاه) هر ۶۰ ثانیه رفرش می‌شود؛ Netlify در تب Deploys لاگ هر تابع را نگه می‌دارد.
 
 ## ۵. اجرای مستقل (VPS/Docker)
 
 ```bash
 bun install
-bun run build            # خروجی standalone در .next/standalone (هدف Node)
+bun run build            # کلاینت Prisma برای هدف پیش‌فرض تولید می‌شود
 DATABASE_URL=... ENCRYPTION_KEY=... NODE_ENV=production \
-  bun .next/standalone/server.js
+  bun run start          # next start -p 3000
 ```
 
 پشت Nginx/Caddy با HTTPS قرار دهید؛ `X-Forwarded-For` را از پروکسی پاس دهید تا Rate Limit بر اساس IP درست کار کند.

@@ -156,9 +156,11 @@ bun scripts/seed.ts      # داده‌های پایه
 
 ```bash
 # DATABASE_URL را به رشته اتصال Supabase تغییر دهید، سپس:
-bunx prisma migrate deploy --schema prisma/schema.postgres.prisma
-bun scripts/seed.ts      # داده‌های پایه (idempotent)
+npm run db:push:postgres      # اعمال اسکیما روی دیتابیس تازه
+npm run db:generate:postgres && bun scripts/seed-roles-postgres.ts   # نقش‌های سیستمی
 ```
+
+انتقال داده‌های توسعه محلی به production: `npm run data:export` سپس `npm run data:import <فایل>` (فقط-افزودنی، بدون حذف). جزئیات: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ساختار کامل جداول و روابط: [docs/DATABASE.md](docs/DATABASE.md)
 
@@ -195,8 +197,8 @@ signature = hmac_sha256(secret, canonical).hexdigest()
 ## Build تولیدی
 
 ```bash
-bun run build       # هدف Node — خروجی standalone در .next/standalone
-bun run cf:build    # هدف Cloudflare Workers — ورکر OpenNext در .open-next/worker.js
+bun run build       # هدف Node (Netlify هم همین را اجرا می‌کند؛ روی Netlify با PRISMA_TARGET=postgres)
+PRISMA_TARGET=postgres bun run build   # کلاینت PostgreSQL برای production
 bun run start       # اجرای خروجی Node تولیدی
 ```
 
@@ -212,26 +214,16 @@ bun test                 # ۴۲ تست واحد
 
 ## استقرار
 
-ترکیب اصلی این شاخه: **Cloudflare Workers + Supabase** — با OpenNext روی workerd و دیتابیس موجود از طریق Hyperdrive؛ **بدون R2 و فقط با سرویس‌های رایگان Cloudflare**. ارسال عکس در گزارش‌های مردمی موقتاً غیرفعال است (گزارش‌ها متنی هستند).
+ترکیب اصلی این شاخه: **Netlify + Supabase** — پشتیبانی بومی Next.js روی Netlify (SSR، API Routes، Server Actions)، دیتابیس PostgreSQL سابیس و تصاویر گزارش‌های مردمی روی Netlify Blobs (Production و Preview در دو Store جدا). همه در پلن رایگان.
 
 ```bash
-bun install
-bun run deploy     # = build هدف Workers + wrangler deploy
+# به‌جز اتصال مخزن، کار دستی باقی نمی‌ماند؛ روی GitHub push کنید:
+git push origin main    # Netlify خودکار Build و Deploy می‌کند
 ```
 
-مراحل کامل (ساخت Hyperdrive، Secretها، پیش‌نمایش محلی با `bun run preview` و نکات پلن رایگان): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+تنظیمات Build از `netlify.toml` خوانده می‌شود (`npm run build`، Node 22، `PRISMA_TARGET=postgres`). مراحل کامل (متغیرهای محیطی، دیتابیس، انتقال داده SQLite→Postgres و چک‌لیست راستی‌آزمایی): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
-جایگزین بدون تغییر کد: **Vercel + Supabase**
-
-```bash
-# روی Vercel:
-#   1) مخزن را به Vercel وصل کنید
-#   2) متغیرهای محیطی .env را در تنظیمات پروژه وارد کنید
-#   3) DATABASE_URL را به رشته اتصال Supabase (PostgreSQL, pooled) تغییر دهید
-#   4) یک‌بار prisma migrate deploy --schema prisma/schema.postgres.prisma را اجرا کنید
-```
-
-راهنمای گام‌به‌گام و نکات محدودیت پلن‌ها: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+جایگزین‌ها بدون تغییر کد: **Vercel + Supabase** یا VPS.
 
 <a name="env"></a>
 

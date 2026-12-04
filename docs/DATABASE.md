@@ -4,7 +4,7 @@
 
 - **ORM:** Prisma
 - **تولید (استقرار):** PostgreSQL — اسکیمای `prisma/schema.postgres.prisma` و Migrationهای `prisma/migrations/`
-- **استقرار Cloudflare Workers:** همان اسکیمای PG با `previewFeatures = ["driverAdapters"]` و خروجی پیش‌فرض `node_modules/.prisma/client` تولید می‌شود؛ روی workerd کلاینت از مسیر شرطی «workerd» روی موتور WASM اجرا می‌شود (بدون باینری Rust). اسکریپت هدف‌دار: `scripts/build.mjs`.
+- **استقرار (Netlify / هر Node host):** همان اسکیمای PG با `previewFeatures = ["driverAdapters"]` و خروجی پیش‌فرض `node_modules/.prisma/client` تولید می‌شود؛ کلاینت روی driver adapter جاوااسکریپتی `@prisma/adapter-pg` اجرا می‌شود (بدون باینری وابسته به پلتفرم). اسکریپت هدف‌دار: `scripts/build.mjs` با `PRISMA_TARGET=postgres`.
 - **توسعه محلی:** SQLite — اسکیمای `prisma/schema.prisma` (تولید خودکار نسخه PG با `node scripts/gen-postgres-schema.mjs`)
 - **مقیاس زمان:** همه زمان‌ها UTC ذخیره و در نمایش به منطقه زمانی تنظیم‌شده (پیش‌فرض `Asia/Tehran`) تبدیل می‌شوند.
 - چون SQLite از `enum/Json/Decimal` پشتیبانی نمی‌کند، مقادیر شمارشی به‌صورت `String` با اعتبارسنجی Zod در کد و مقادیر اندازه‌گیری به‌صورت `Float` ذخیره می‌شوند — این انتخاب، اسکیما را بین دو PROVIDER یکسان نگه می‌دارد.

@@ -77,7 +77,7 @@ export default function AdminReportsPage() {
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm("این گزارش برای همیشه حذف شود؟")) return;
+    if (!window.confirm("این گزارش و تصویر آن برای همیشه حذف شود؟")) return;
     setBusyId(id);
     try {
       const res = await fetch(`/api/admin/reports/${id}`, { method: "DELETE" });
@@ -137,9 +137,19 @@ export default function AdminReportsPage() {
           {reports.map((r) => (
             <Card key={r.id} className="rounded-2xl border-border/70 p-4 shadow-sm">
               <div className="flex min-w-0 items-start gap-3.5">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-muted-foreground">
-                  بدون عکس
-                </div>
+                {r.imageUrl ? (
+                   
+                  <img
+                    src={r.imageUrl}
+                    alt={`عکس ارسالی ${r.submitterName}`}
+                    className="h-20 w-20 shrink-0 rounded-xl border border-border/50 object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-muted text-[10px] text-muted-foreground">
+                    بدون عکس
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-bold">{r.submitterName}</span>

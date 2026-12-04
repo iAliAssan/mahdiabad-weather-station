@@ -1,15 +1,15 @@
 /**
  * Environment variable access with validation.
  * Secrets are ONLY read from environment variables — never from code.
- * Works in both Node.js (process.env from .env) and Cloudflare Workers
- * (OpenNext maps vars/secrets into process.env).
+ * Set them in .env locally (Node.js) and in the Netlify UI
+ * (Site configuration → Environment variables) in production.
  */
 
 function requireEnv(name: string): string {
   const v = process.env[name];
   if (!v || v.trim() === "") {
     throw new Error(
-      `Missing required environment variable: ${name}. Copy .env.example to .env (or .dev.vars.example to .dev.vars) and fill it in.`
+      `Missing required environment variable: ${name}. Copy .env.example to .env (or set it in the Netlify UI) and fill it in.`
     );
   }
   return v;
@@ -46,11 +46,10 @@ export function isProduction(): boolean {
 /**
  * True only while `next build` prerenders pages (static generation), i.e.
  * NEXT_PHASE === "phase-production-build". DATABASE_URL/secrets are usually
- * absent on CI/build machines (Cloudflare Workers Builds), so database
- * access must be avoided in this phase: every route of this app is
- * force-dynamic and serves at runtime, where the Worker resolves the
- * connection through the HYPERDRIVE binding (or the DATABASE_URL secret).
- * See docs/DEPLOYMENT.md (§ Cloudflare Workers — build-time behavior).
+ * absent on CI/build machines, so database access must be avoided in this
+ * phase: every route of this app is force-dynamic and serves at runtime,
+ * where the server resolves the connection through DATABASE_URL.
+ * See docs/DEPLOYMENT.md (§ Netlify — build-time behavior).
  */
 export function isStaticBuildPhase(): boolean {
   return process.env.NEXT_PHASE === "phase-production-build";

@@ -1,0 +1,22 @@
+# ============================================================
+# Mahdiabad Weather Station — Netlify configuration
+# ------------------------------------------------------------
+# Minimal settings only: Netlify auto-detects the Next.js framework
+# and uses its native (OpenNext-based) runtime for SSR, API routes,
+# Server Actions and images. See docs/DEPLOYMENT.md for the full
+# Persian setup guide.
+# ============================================================
+
+[build]
+  # Build the app. scripts/build.mjs generates the correct Prisma
+  # client (PostgreSQL driver-adapter client for production), then
+  # `next build` runs as usual.
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Next.js 16 requires Node >= 20.9; Netlify Functions support 22.
+  NODE_VERSION = "22"
+  # Generate the PostgreSQL Prisma client for the production database
+  # (Supabase). Local development keeps the default SQLite client.
+  PRISMA_TARGET = "postgres"

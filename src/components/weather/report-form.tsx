@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { useRef, useState } from "react";
+import { Camera, CheckCircle2, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,16 +11,15 @@ import { Textarea } from "@/components/ui/textarea";
  * Public community-report submission form (client). Compact, mobile
  * friendly, fully Persian. The hidden "website" field is a honeypot
  * for bots; submissions always land in the moderation queue first.
- *
- * Text-only for now: photo upload is temporarily unavailable and the
- * user is informed in Persian directly in the form.
  */
 export function ReportForm() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [photoName, setPhotoName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +47,8 @@ export function ReportForm() {
       fd.set("name", nameTrim);
       fd.set("description", descTrim);
       fd.set("website", ""); // honeypot
+      const file = fileRef.current?.files?.[0];
+      if (file) fd.set("photo", file);
 
       const res = await fetch("/api/site/reports", { method: "POST", body: fd });
       const json = await res.json();
@@ -57,6 +58,8 @@ export function ReportForm() {
       setDone(true);
       setName("");
       setDescription("");
+      setPhotoName(null);
+      if (fileRef.current) fileRef.current.value = "";
     } catch (err) {
       setError(err instanceof Error ? err.message : "ارسال گزارش ناموفق بود.");
     } finally {
@@ -105,6 +108,37 @@ export function ReportForm() {
           />
         </div>
         <div className="space-y-1.5">
+          <Label htmlFor="report-photo" className="text-xs">
+            عکس (اختیاری)
+          </Label>
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-10 shrink-0 gap-1.5 bg-white px-3 text-xs shadow-sm dark:bg-white/5"
+              onClick={() => fileRef.current?.click()}
+            >
+              <Camera className="h-4 w-4" aria-hidden />
+              انتخاب عکس
+            </Button>
+            <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+              {photoName ?? "JPG یا PNG، حداکثر ۴ مگابایت"}
+            </span>
+          </div>
+          <input
+            ref={fileRef}
+            id="report-photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              setPhotoName(f ? f.name : null);
+            }}
+          />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="report-desc" className="text-xs">
             چه هوایی دارد؟
           </Label>
@@ -118,10 +152,6 @@ export function ReportForm() {
           />
         </div>
       </div>
-
-      <p className="mt-2 text-[11px] leading-6 text-muted-foreground">
-        ارسال عکس موقتاً غیرفعال است؛ گزارش‌ها فعلاً فقط متنی هستند.
-      </p>
 
       {error ? (
         <p role="alert" className="mt-2 text-xs font-medium text-primary">

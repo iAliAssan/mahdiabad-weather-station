@@ -20,12 +20,8 @@ next-env.d.ts
 .env.local
 .env.*.local
 
-# Cloudflare (wrangler local secrets + build output + local state)
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
-.open-next/
-.wrangler/
+# Netlify local state (if netlify CLI is used)
+.netlify/
 
 # database (local dev SQLite files)
 /db/*.db
@@ -57,3 +53,6 @@ examples/
 
 # Community report uploads (runtime data, not in git)
 uploads/
+
+# Data migration exports (contain user data — never commit)
+data-export-*.json

@@ -1,125 +1,106 @@
 /**
- * Prisma client initialization — dual-runtime:
+ * Prisma client initialization — dual database:
  *
- * 1) Cloudflare Workers (workerd — production + `wrangler dev` preview):
- *    Prisma is kept external to the Next bundle (serverExternalPackages
- *    in next.config.ts) and resolves, through the generated client's
- *    "workerd" package conditions, to the WASM engine — no Rust
- *    query-engine binaries and no node:fs inside the Worker. It runs on
- *    the @prisma/adapter-pg driver adapter with the connection string
- *    from the HYPERDRIVE binding (pooled Postgres access, free tier)
- *    or, when Hyperdrive is not bound, from the DATABASE_URL secret.
+ * 1) PostgreSQL (production — Netlify Functions, any Node.js host):
+ *    the generated client comes from `prisma/schema.postgres.prisma`
+ *    (driverAdapters preview) and runs on the pure-JavaScript
+ *    @prisma/adapter-pg driver adapter — no Rust query-engine binaries,
+ *    so it works on any serverless Node runtime regardless of platform.
+ *    The connection string comes from DATABASE_URL (Supabase pooler
+ *    recommended). One global client + small pg connection pool,
+ *    reused across invocations.
  *
- *    A NEW client is created per request (cached on the per-request
- *    Cloudflare context object). Reusing one client/connection across
- *    requests is not allowed on Workers — it makes subsequent requests
- *    fail; `maxUses: 1` retires connections after each use (see the
- *    OpenNext "Database & ORM" how-to).
- *
- * 2) Node.js (`next dev`, scripts, tests): the classic client with the
- *    Rust engine is generated from `prisma/schema.prisma` (SQLite) —
- *    the existing local workflow is unchanged (one global instance).
+ * 2) SQLite (`next dev`, scripts, tests):
+ *    the classic client with the Rust engine is generated from
+ *    `prisma/schema.prisma` — the local workflow is unchanged.
  *
  * The two generated clients occupy the same import path
  * (`node_modules/.prisma/client`), so the environment that generates
- * last determines which one runs; each build step generates the right
- * one explicitly (see package.json scripts: `dev`/`build` generate the
- * SQLite client, `cf:build` generates the PostgreSQL client).
+ * last determines which one runs; `scripts/build.mjs` generates the
+ * right one explicitly:
+ *   - PRISMA_TARGET=postgres → schema.postgres.prisma (Netlify build)
+ *   - default → schema.prisma (local dev)
+ *
+ * The correct branch is chosen at runtime from DATABASE_URL: URLs
+ * starting with `file:` go to the classic client, everything else to
+ * the driver-adapter client.
  *
  * `db` is a lazy proxy so every existing call site (db.model.findMany…)
- * keeps working unchanged; the client is constructed at first use,
- * inside a request where the Cloudflare context is available.
+ * keeps working unchanged; the client is constructed at first use.
  */
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { isStaticBuildPhase } from "@/lib/env";
 
-interface CloudflareEnvLike {
-  HYPERDRIVE?: { connectionString: string };
-  DATABASE_URL?: string;
+/** Small pg pool per serverless instance — protects the Supabase pooler. */
+const PG_POOL_MAX = 5;
+
+function resolveConnectionString(): string | null {
+  const url = process.env.DATABASE_URL?.trim();
+  return url && url !== "" ? url : null;
 }
 
-/**
- * Per-request store: on the Worker, the Cloudflare context object (an
- * AsyncLocalStorage store created by OpenNext's worker entry) lives
- * exactly as long as one request — caching the Prisma client on it
- * yields one client per request.
- */
-type WorkerStore = {
-  env?: CloudflareEnvLike;
-  __mwsPrisma?: PrismaClient;
-};
-
-function tryGetWorkerStore(): WorkerStore | null {
-  try {
-    // Throws outside a Workers request context (i.e. in plain Node).
-    return getCloudflareContext() as unknown as WorkerStore;
-  } catch {
-    return null;
-  }
+function isSqliteUrl(url: string): boolean {
+  return url === ":memory:" || url.startsWith("file:");
 }
 
-function createWorkerClient(env: CloudflareEnvLike): PrismaClient {
-  const connectionString = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error(
-      "Database is not configured on the Worker: bind a HYPERDRIVE binding (recommended) or set the DATABASE_URL secret. See docs/DEPLOYMENT.md."
-    );
-  }
-  // maxUses: 1 — a Postgres connection must not be reused across
-  // requests on Workers (causes hangs/failures); Hyperdrive pools
-  // connections on the Cloudflare side anyway.
+function createPostgresClient(connectionString: string): PrismaClient {
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString, maxUses: 1 }),
+    adapter: new PrismaPg({ connectionString, max: PG_POOL_MAX }),
     log: ["error"],
-  } as ConstructorParameters<typeof PrismaClient>[0]) as PrismaClient;
+  } as unknown as ConstructorParameters<typeof PrismaClient>[0]) as PrismaClient;
+}
+
+function createSqliteClient(): PrismaClient {
+  return new PrismaClient({
+    log:
+      process.env.NODE_ENV === "development"
+        ? ["warn", "error"]
+        : ["error"],
+  });
 }
 
 function getClient(): PrismaClient {
-  const store = tryGetWorkerStore();
-  if (store) {
-    // --- Cloudflare Workers: engine-less client + pg driver adapter,
-    //     one instance per request. ---
-    if (!store.__mwsPrisma) {
-      store.__mwsPrisma = createWorkerClient(store.env ?? {});
-    }
-    return store.__mwsPrisma;
-  }
+  const g = globalThis as typeof globalThis & { __mwsPrismaNode?: PrismaClient };
+  if (g.__mwsPrismaNode) return g.__mwsPrismaNode;
 
-  // --- `next build` static generation (no Workers request context,
-  //     no DATABASE_URL on CI/build machines): fail fast with a clear
-  //     error instead of letting Prisma throw its generic
-  //     "Environment variable not found: DATABASE_URL". Callers that
-  //     legitimately render at build time (root layout / 404) catch this
-  //     and fall back to defaults; everything else is force-dynamic and
-  //     only ever runs at runtime. ---
-  if (isStaticBuildPhase()) {
+  const connectionString = resolveConnectionString();
+
+  // --- `next build` static generation (no DATABASE_URL on CI/build
+  //     machines): fail fast with a clear error instead of letting
+  //     Prisma throw its generic "Environment variable not found".
+  //     Callers that legitimately render at build time (root layout /
+  //     404) catch this and fall back to defaults; everything else is
+  //     force-dynamic and only ever runs at runtime. ---
+  if (!connectionString) {
+    if (isStaticBuildPhase()) {
+      throw new Error(
+        "Database is not available during static generation (build phase): " +
+          "this app serves all routes at runtime. In production (Netlify) set " +
+          "the DATABASE_URL environment variable — see docs/DEPLOYMENT.md."
+      );
+    }
     throw new Error(
-      "Database is not available during static generation (build phase): " +
-        "this app serves all routes at runtime. On the Cloudflare Worker the " +
-        "connection comes from the HYPERDRIVE binding (or the DATABASE_URL " +
-        "secret) — see docs/DEPLOYMENT.md."
+      "Missing required environment variable: DATABASE_URL. " +
+        "Copy .env.example to .env and fill it in. See docs/DEPLOYMENT.md."
     );
   }
 
-  // --- Node.js: classic client (SQLite dev DB), one global instance. ---
-  const g = globalThis as typeof globalThis & { __mwsPrismaNode?: PrismaClient };
-  if (!g.__mwsPrismaNode) {
-    g.__mwsPrismaNode = new PrismaClient({
-      log:
-        process.env.NODE_ENV === "development"
-          ? ["warn", "error"]
-          : ["error"],
-    });
+  if (isSqliteUrl(connectionString)) {
+    // --- Local dev / scripts: classic client (Rust engine, SQLite). ---
+    g.__mwsPrismaNode = createSqliteClient();
+  } else {
+    // --- Production (Netlify Functions / any Node host): pure-JS pg
+    //     driver adapter, one global client with a small pool. ---
+    g.__mwsPrismaNode = createPostgresClient(connectionString);
   }
   return g.__mwsPrismaNode;
 }
 
 /**
  * Lazy proxy: defers client construction to the first property access
- * (which happens inside a request handler, where the Cloudflare
- * context exists). This preserves the synchronous `db.model.…` API.
+ * (which happens inside a request handler). This preserves the
+ * synchronous `db.model.…` API.
  */
 export const db: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, prop) {

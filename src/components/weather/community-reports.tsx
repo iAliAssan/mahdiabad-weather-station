@@ -7,8 +7,7 @@ import { faRelativeTime } from "@/lib/i18n/format";
  * «گزارش مردم از هوای روستا» — community weather reports section:
  * a simple submission form for residents plus the latest APPROVED
  * reports (moderation happens in the admin panel). Compact and
- * visually consistent with the existing card language. Text-only
- * for now (photo upload temporarily unavailable — R2 removed).
+ * visually consistent with the existing card language.
  */
 export async function CommunityReports({
   initialReports,
@@ -35,9 +34,19 @@ export async function CommunityReports({
               key={r.id}
               className="card-flat flex min-w-0 items-start gap-3 rounded-2xl p-3.5 shadow-soft"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Users className="h-5 w-5" aria-hidden />
-              </span>
+              {r.imageUrl ? (
+                 
+                <img
+                  src={r.imageUrl}
+                  alt={`عکس ارسالی ${r.submitterName} از هوای روستا`}
+                  className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Users className="h-5 w-5" aria-hidden />
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-baseline justify-between gap-2">
                   <span className="truncate text-xs font-black text-ink">
