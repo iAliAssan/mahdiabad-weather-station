@@ -11,12 +11,20 @@
  * limits enforced, random stored names) and are only ever served
  * through the API route for APPROVED submissions.
  *
- * Image storage — dual backend behind readReportImage/storeReportImage:
+ * Image storage — three backends behind readReportImage/storeReportImage,
+ * picked automatically from the environment (pickImageStorageBackend):
  *  - Netlify (production & deploy previews): Netlify Blobs, a free,
  *    zero-configuration object store that is persistent across
  *    invocations. Production and preview deployments use SEPARATE
  *    stores (report-images / report-images-preview) so test images
  *    never appear on the public site.
+ *  - Vercel (production & deploy previews): Vercel Blob (private
+ *    access) — blobs are only readable with the store token and are
+ *    served exclusively through the API route. Production and
+ *    preview use separate key prefixes (reports/ vs reports-preview/)
+ *    for the same isolation. Enabled by BLOB_READ_WRITE_TOKEN, which
+ *    Vercel sets automatically when a Blob store is connected to the
+ *    project.
  *  - Local development (`next dev`, scripts): the local filesystem
  *    under `uploads/reports`, exactly as before.
  */
@@ -25,6 +33,7 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { getStore, type Store } from "@netlify/blobs";
+import { del as vercelBlobDel, get as vercelBlobGet, put as vercelBlobPut } from "@vercel/blob";
 import { db } from "@/lib/db";
 
 const FS_UPLOAD_DIR = path.join(process.cwd(), "uploads", "reports");
@@ -50,16 +59,54 @@ export function sanitizeText(input: string): string {
 // ---------------------------------------------------------------------------
 
 /**
+ * Which image-storage backend to use, derived purely from the given
+ * environment (exported for unit tests):
+ *  - "netlify-blobs" — running inside Netlify (NETLIFY=true or the
+ *    Blobs context injected into functions);
+ *  - "vercel-blob" — BLOB_READ_WRITE_TOKEN present (Vercel sets it
+ *    when a Blob store is connected to the project);
+ *  - "fs" — everything else (local development, scripts).
+ * Netlify markers win when both platforms' variables are present.
+ */
+export type ImageStorageBackend = "netlify-blobs" | "vercel-blob" | "fs";
+
+export function pickImageStorageBackend(
+  env: Record<string, string | undefined> = process.env
+): ImageStorageBackend {
+  if (env.NETLIFY === "true" || env.NETLIFY_BLOBS_CONTEXT) {
+    return "netlify-blobs";
+  }
+  if (env.BLOB_READ_WRITE_TOKEN && env.BLOB_READ_WRITE_TOKEN.length > 0) {
+    return "vercel-blob";
+  }
+  return "fs";
+}
+
+/**
  * True when running inside Netlify (build/function environment).
  * Netlify always sets NETLIFY=true; the extra checks cover function
  * runtimes that expose only the Blobs context object.
  */
 function netlifyBlobsAvailable(): boolean {
-  if (process.env.NETLIFY === "true" || process.env.NETLIFY_BLOBS_CONTEXT) {
-    return true;
-  }
-  const g = globalThis as Record<string, unknown>;
-  return typeof g.NETLIFY_BLOBS_CONTEXT !== "undefined";
+  return pickImageStorageBackend() === "netlify-blobs";
+}
+
+/** True when a Vercel Blob store is connected (token present). */
+function vercelBlobAvailable(): boolean {
+  return pickImageStorageBackend() === "vercel-blob";
+}
+
+/**
+ * Key of a report image inside the Vercel Blob store. Production and
+ * deploy previews use SEPARATE prefixes, mirroring the two Netlify
+ * stores, so moderated test content on a preview can never leak to
+ * the public site. Blob names are random (rep_<24 hex>.jpg), so the
+ * namespace is all the structure needed.
+ */
+function vercelBlobKey(storedFileName: string): string {
+  const prefix =
+    process.env.VERCEL_ENV === "production" ? "reports" : "reports-preview";
+  return `${prefix}/${storedFileName}`;
 }
 
 /**
@@ -123,6 +170,17 @@ export async function storeReportImage(
     // Binary value (ArrayBuffer) — served back as image/jpeg by the
     // report-image route (every stored image is re-encoded to JPEG).
     await store.set(storedFileName, bufferToArrayBuffer(outBuf));
+  } else if (vercelBlobAvailable()) {
+    // Private blob: only readable with the store token; the report-image
+    // route streams it after the database/approval check. Deterministic
+    // key (no random suffix) so the name recorded in the DB is the truth.
+    await vercelBlobPut(vercelBlobKey(storedFileName), outBuf, {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "image/jpeg",
+      cacheControlMaxAge: 31536000, // names are random — content immutable
+    });
   } else {
     await mkdir(FS_UPLOAD_DIR, { recursive: true });
     await writeFile(path.join(FS_UPLOAD_DIR, storedFileName), outBuf);
@@ -143,6 +201,14 @@ export async function readReportImage(
       if (!data) return null;
       return { buf: Buffer.from(data), mime: "image/jpeg" };
     }
+    if (vercelBlobAvailable()) {
+      const res = await vercelBlobGet(vercelBlobKey(storedFileName), {
+        access: "private",
+      });
+      if (!res || res.statusCode !== 200 || !res.stream) return null;
+      const ab = await new Response(res.stream).arrayBuffer();
+      return { buf: Buffer.from(ab), mime: "image/jpeg" };
+    }
     const buf = await readFile(path.join(FS_UPLOAD_DIR, storedFileName));
     return { buf, mime: "image/jpeg" };
   } catch {
@@ -156,6 +222,8 @@ export async function deleteReportImage(storedFileName: string | null): Promise<
   try {
     if (netlifyBlobsAvailable()) {
       await reportImageStore().delete(storedFileName);
+    } else if (vercelBlobAvailable()) {
+      await vercelBlobDel(vercelBlobKey(storedFileName));
     } else {
       await unlink(path.join(FS_UPLOAD_DIR, storedFileName));
     }

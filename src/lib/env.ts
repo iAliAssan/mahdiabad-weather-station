@@ -1,15 +1,16 @@
 /**
  * Environment variable access with validation.
  * Secrets are ONLY read from environment variables — never from code.
- * Set them in .env locally (Node.js) and in the Netlify UI
- * (Site configuration → Environment variables) in production.
+ * Set them in .env locally (Node.js) and in the hosting panel
+ * (Netlify: Site configuration → Environment variables;
+ * Vercel: Settings → Environment Variables) in production.
  */
 
 function requireEnv(name: string): string {
   const v = process.env[name];
   if (!v || v.trim() === "") {
     throw new Error(
-      `Missing required environment variable: ${name}. Copy .env.example to .env (or set it in the Netlify UI) and fill it in.`
+      `Missing required environment variable: ${name}. Copy .env.example to .env (or set it in the hosting panel's environment variables) and fill it in.`
     );
   }
   return v;

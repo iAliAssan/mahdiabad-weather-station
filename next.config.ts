@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // No `output: "standalone"` — Netlify's native Next.js runtime builds
-  // with the default output and packages functions itself. (Local
-  // `next start` also uses the default output.)
+  // No `output: "standalone"` — serverless hosts (Netlify's native
+  // Next.js runtime, Vercel) build with the default output and package
+  // functions themselves. (Local `next start` also uses the default output.)
   // Prisma must stay external to the Next server bundle so the generated
   // client's package conditions resolve correctly (driver-adapter client
   // from prisma/schema.postgres.prisma in production builds).

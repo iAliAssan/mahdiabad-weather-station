@@ -197,8 +197,8 @@ signature = hmac_sha256(secret, canonical).hexdigest()
 ## Build تولیدی
 
 ```bash
-bun run build       # هدف Node (Netlify هم همین را اجرا می‌کند؛ روی Netlify با PRISMA_TARGET=postgres)
-PRISMA_TARGET=postgres bun run build   # کلاینت PostgreSQL برای production
+bun run build       # هدف Node — روی Netlify/Vercel انتخاب هدف PostgreSQL خودکار است
+PRISMA_TARGET=postgres bun run build   # کلاینت PostgreSQL برای production (محلی)
 bun run start       # اجرای خروجی Node تولیدی
 ```
 
@@ -214,16 +214,19 @@ bun test                 # ۴۲ تست واحد
 
 ## استقرار
 
-ترکیب اصلی این شاخه: **Netlify + Supabase** — پشتیبانی بومی Next.js روی Netlify (SSR، API Routes، Server Actions)، دیتابیس PostgreSQL سابیس و تصاویر گزارش‌های مردمی روی Netlify Blobs (Production و Preview در دو Store جدا). همه در پلن رایگان.
+دو میزبان پشتیبانی‌شده (هر دو با پلن رایگان، هر دو با Supabase به‌عنوان دیتابیس):
+
+- **Vercel** — پشتیبانی بومی Next.js؛ انتخاب هدف Prisma خودکار (`VERCEL=1`)؛ تصاویر گزارش‌های مردمی روی **Vercel Blob** (با اتصال یک Blob Store از داشبورد فعال می‌شود). پیکربندی: `vercel.json` (منطقه `dub1`، نزدیک سابیس eu-west-1).
+- **Netlify** — پشتیبانی بومی Next.js (OpenNext)؛ تصاویر روی Netlify Blobs. پیکربندی: `netlify.toml`.
 
 ```bash
-# به‌جز اتصال مخزن، کار دستی باقی نمی‌ماند؛ روی GitHub push کنید:
-git push origin main    # Netlify خودکار Build و Deploy می‌کند
+# به‌جز اتصال مخزن و ست‌کردن متغیرهای محیطی، کار دستی باقی نمی‌ماند؛
+git push origin main    # میزبان متصل خودکار Build و Deploy می‌کند
 ```
 
-تنظیمات Build از `netlify.toml` خوانده می‌شود (`npm run build`، Node 22، `PRISMA_TARGET=postgres`). مراحل کامل (متغیرهای محیطی، دیتابیس، انتقال داده SQLite→Postgres و چک‌لیست راستی‌آزمایی): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+مراحل کامل هر دو مسیر (متغیرهای محیطی، دیتابیس، Blob Store، انتقال داده SQLite→Postgres و چک‌لیست راستی‌آزمایی): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
-جایگزین‌ها بدون تغییر کد: **Vercel + Supabase** یا VPS.
+گزینه دیگر بدون تغییر کد: VPS/Docker (بخش ۵ همین مخزن).
 
 <a name="env"></a>
 

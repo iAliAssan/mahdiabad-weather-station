@@ -1,7 +1,7 @@
 /**
  * Prisma client initialization — dual database:
  *
- * 1) PostgreSQL (production — Netlify Functions, any Node.js host):
+ * 1) PostgreSQL (production — Netlify/Vercel functions, any Node.js host):
  *    the generated client comes from `prisma/schema.postgres.prisma`
  *    (driverAdapters preview) and runs on the pure-JavaScript
  *    @prisma/adapter-pg driver adapter — no Rust query-engine binaries,
@@ -18,7 +18,9 @@
  * (`node_modules/.prisma/client`), so the environment that generates
  * last determines which one runs; `scripts/build.mjs` generates the
  * right one explicitly:
- *   - PRISMA_TARGET=postgres → schema.postgres.prisma (Netlify build)
+ *   - PRISMA_TARGET=postgres → schema.postgres.prisma (also chosen
+ *     automatically on Vercel: VERCEL=1, or NETLIFY=true — see
+ *     scripts/build.mjs)
  *   - default → schema.prisma (local dev)
  *
  * The correct branch is chosen at runtime from DATABASE_URL: URLs
@@ -76,8 +78,8 @@ function getClient(): PrismaClient {
     if (isStaticBuildPhase()) {
       throw new Error(
         "Database is not available during static generation (build phase): " +
-          "this app serves all routes at runtime. In production (Netlify) set " +
-          "the DATABASE_URL environment variable — see docs/DEPLOYMENT.md."
+          "this app serves all routes at runtime. In production (Netlify/Vercel) " +
+          "set the DATABASE_URL environment variable — see docs/DEPLOYMENT.md."
       );
     }
     throw new Error(
@@ -90,7 +92,7 @@ function getClient(): PrismaClient {
     // --- Local dev / scripts: classic client (Rust engine, SQLite). ---
     g.__mwsPrismaNode = createSqliteClient();
   } else {
-    // --- Production (Netlify Functions / any Node host): pure-JS pg
+    // --- Production (Netlify/Vercel functions / any Node host): pure-JS pg
     //     driver adapter, one global client with a small pool. ---
     g.__mwsPrismaNode = createPostgresClient(connectionString);
   }

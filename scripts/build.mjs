@@ -5,7 +5,7 @@
  * The app supports two databases; the generated Prisma client must
  * match the target runtime:
  *
- *  - PRISMA_TARGET=postgres (Netlify / any Node.js production host):
+ *  - Production (Netlify / Vercel / any Node.js host):
  *    prisma/schema.postgres.prisma — driver-adapter client
  *    (previewFeatures = ["driverAdapters"]) that runs on the pure-JS
  *    @prisma/adapter-pg adapter. No Rust query-engine binaries, so it
@@ -14,13 +14,20 @@
  *  - Default (local dev, scripts, tests): prisma/schema.prisma —
  *    classic client with the Rust engine for the SQLite dev DB.
  *
- * Netlify sets PRISMA_TARGET=postgres via netlify.toml
- * ([build.environment]); local `bun run build` / `npm run build`
- * defaults to the SQLite client unless the variable is set.
+ * The PostgreSQL target is chosen when ANY of these hold:
+ *  - PRISMA_TARGET=postgres (explicit — set by netlify.toml on Netlify)
+ *  - VERCEL=1 (Vercel injects this into every build automatically)
+ *  - NETLIFY=true (defensive fallback; netlify.toml already sets
+ *    PRISMA_TARGET)
+ * Local `bun run build` / `npm run build` defaults to the SQLite
+ * client unless one of the above is set.
  */
 import { spawnSync } from "node:child_process";
 
-const postgres = process.env.PRISMA_TARGET === "postgres";
+const postgres =
+  process.env.PRISMA_TARGET === "postgres" ||
+  process.env.VERCEL === "1" ||
+  process.env.NETLIFY === "true";
 const schema = postgres
   ? "prisma/schema.postgres.prisma"
   : "prisma/schema.prisma";
