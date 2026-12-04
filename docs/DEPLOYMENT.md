@@ -64,6 +64,8 @@
   # روی سیستم خودتان؛ DATABASE_URL به سابیس production اشاره کند
   DATABASE_URL="<رشته Pooler>" npm run db:push:postgres
   DATABASE_URL="<رشته Pooler>" npm run db:generate:postgres && DATABASE_URL="<رشته Pooler>" bun scripts/seed-roles-postgres.ts
+  # مناطق مقایسه پیش‌فرض (بندرعباس، قشم، میناب) — قابل ویرایش از پنل
+  DATABASE_URL="<رشته Pooler>" bun scripts/seed-nearby-postgres.ts
   ```
 - **انتقال داده‌های توسعه محلی (SQLite) به Supabase — فرایند ایمن بدون حذف:**
   ```bash
